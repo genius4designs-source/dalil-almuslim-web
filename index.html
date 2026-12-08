@@ -7547,7 +7547,7 @@ const TADABBUR = {
   scheme: 'tadabbur',
   host: 'ward',
   /* رابط البديل لو تدبر مش متسطّب. محمد حدّده ٨ ديسمبر: نفس الملف بيتكتب فوقه كل بناء، فالرابط ثابت */
-  fallbackUrl: 'https://drive.google.com/file/d/1fT0mOVsyGtZqPWQj4VUQYPJofMq9POmx/view'
+  fallbackUrl: 'https://genius4designs-source.github.io/tadabbur-web/'
 };
 /* مفيش رقم جزء في الرسالة: تدبر بيفتح الورد من مكان القارئ عنده */
 function wardUri() {
@@ -9089,7 +9089,12 @@ ACT['sadaqah-close'] = () => hideSadaqahBanner();
 ACT['open-ward'] = () => {
   const uri = wardUri();
   const b = (window.AndroidStore && typeof window.AndroidStore.openWard === 'function') ? window.AndroidStore : null;
-  if (!b) { toast(tr('الورد بيفتح في تطبيق تدبر')); return; }
+  /* على الويب مفيش bridge: بنفتح صفحة تدبر في تاب جديد بدل التوست */
+  if (!b) {
+    const w = window.open(TADABBUR.fallbackUrl, '_blank');
+    if (!w) location.href = TADABBUR.fallbackUrl;
+    return;
+  }
   let r = 'bad';
   try { r = String(b.openWard(uri, TADABBUR.fallbackUrl)); } catch (e) { r = 'bad'; }
   if (r === 'fallback') toast(tr('تدبر مش متسطّب · فتحنا رابط التحميل'));
