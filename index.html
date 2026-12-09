@@ -1755,7 +1755,7 @@ const METHODS={"MWL":{"ar":"رابطة العالم الإسلامي","fajr":18,
    شارة «مسودة» لحد ما الشيخ يراجعه. مفيش فتوى ولا حكم مكتوب من عندنا.
    ============================================================ */
 
-const APP = { version: '3.54', build: '2026-12-08', name: 'دليل المسلم' };
+const APP = { version: '3.55', build: '2026-12-09', name: 'دليل المسلم' };
 
 /* أصوات الأذان المدمجة. الملفات في res/raw بنفس الاسم، وبتتغيّر من مكان واحد.
    الاسم الظاهر بيتغيّر مع التسجيل اللي بيتحط. أول واحد هو الافتراضي. */
@@ -2680,6 +2680,19 @@ const TAHARAH_FIGS = {"th_ghusl": "<svg viewBox=\"0 0 100 120\" width=\"100%\" x
 const LANGS = [{id:'ar',name:'العربية'},{id:'en',name:'English'},{id:'fr',name:'Français'}];
 const DICT = {
 "en": {
+  "بعد الإذن التنبيهات هتشتغل": "Notifications will work once you allow them",
+  "العدد بقى {n}": "Count is now {n}",
+  "{n} من {m}": "{n} of {m}",
+  "العدّاد وقف عند {n} · الزيادة مش مسموحة": "The counter stops at {n} · going over is not allowed",
+  "اتصفّر": "Reset to zero",
+  "اتعلمت إنها تمّت": "Marked as done",
+  "وصلت {n} · صفّر أو اختار عدّ تاني": "You reached {n} · reset or pick another count",
+  "العدّ محفوظ": "Count saved",
+  "اتسترجع": "Restored",
+  "النسخة مش مقروءة": "That backup can't be read",
+  "اتمسح كله": "Everything erased",
+  "مش عارف أنسخ": "Couldn't copy",
+  "حصل خطأ — جرّب تاني": "Something went wrong · try again",
 "النسخة {v}، واللي عندك {c}": "Version {v}, yours is {c}",
 "في تحديث جديد": "A new update is available",
 "يتوفر تحديث رقم {v}": "Update {v} is available",
@@ -3892,7 +3905,7 @@ const DICT = {
   "ابدأ ورد النهاردة": "Start today's portion",
   "الجزء {n} · بيفتح في تطبيق تدبر": "Juz {n} · opens in the Tadabbur app",
   "الورد بيفتح في تطبيق تدبر": "The daily portion opens in the Tadabbur app",
-  "تدبر مش متسطّب · فتحنا رابط التحميل": "Tadabbur is not installed · we opened its download link",
+  "تدبر مش متسطّب · فتحنالك صفحة القراءة في المتصفح": "Tadabbur is not installed · opened the reading page in your browser",
   "مقدرناش نفتح تدبر": "We could not open Tadabbur",
   "قريباً في رمضان": "Coming soon in Ramadan",
   "باقي {n} يوم على أول رمضان": "{n} days until the first day of Ramadan",
@@ -3909,6 +3922,19 @@ const DICT = {
   "مقدرناش نفتح الرابط": "We could not open the link",
 },
 "fr": {
+  "بعد الإذن التنبيهات هتشتغل": "Les notifications fonctionneront après votre autorisation",
+  "العدد بقى {n}": "Le compte est à {n}",
+  "{n} من {m}": "{n} sur {m}",
+  "العدّاد وقف عند {n} · الزيادة مش مسموحة": "Le compteur s'arrête à {n} · impossible d'aller plus haut",
+  "اتصفّر": "Remis à zéro",
+  "اتعلمت إنها تمّت": "Marquée comme faite",
+  "وصلت {n} · صفّر أو اختار عدّ تاني": "Vous avez atteint {n} · remettez à zéro ou choisissez un autre compte",
+  "العدّ محفوظ": "Compte enregistré",
+  "اتسترجع": "Restauré",
+  "النسخة مش مقروءة": "Cette sauvegarde est illisible",
+  "اتمسح كله": "Tout a été effacé",
+  "مش عارف أنسخ": "Copie impossible",
+  "حصل خطأ — جرّب تاني": "Une erreur est survenue · réessayez",
   "النسخة {v}، واللي عندك {c}": "Version {v}, la vôtre est {c}",
   "في تحديث جديد": "Une nouvelle mise à jour est disponible",
 "يتوفر تحديث رقم {v}": "La mise à jour {v} est disponible",
@@ -5123,7 +5149,7 @@ const DICT = {
   "ابدأ ورد النهاردة": "Commencer la part du jour",
   "الجزء {n} · بيفتح في تطبيق تدبر": "Juz {n} · s'ouvre dans l'application Tadabbur",
   "الورد بيفتح في تطبيق تدبر": "La part du jour s'ouvre dans l'application Tadabbur",
-  "تدبر مش متسطّب · فتحنا رابط التحميل": "Tadabbur n'est pas installé · nous avons ouvert son lien de téléchargement",
+  "تدبر مش متسطّب · فتحنالك صفحة القراءة في المتصفح": "Tadabbur n'est pas installé · page de lecture ouverte dans le navigateur",
   "مقدرناش نفتح تدبر": "Nous n'avons pas pu ouvrir Tadabbur",
   "قريباً في رمضان": "Bientôt pendant le Ramadan",
   "باقي {n} يوم على أول رمضان": "{n} jours avant le premier jour du Ramadan",
@@ -7645,13 +7671,18 @@ function wardSnapshot() {
     const now = new Date();
     const h = gregToHijri(now.getFullYear(), now.getMonth() + 1, now.getDate());
     const done = keys.filter(function (k) { return !!w[k]; }).length;
+    const pct = Math.round(done * 100 / keys.length);
     b.saveWard(JSON.stringify({
       day: todayKey(),
       title: t('ورد النهاردة'),
       sub: hm(h.m - 1) + ' ' + num(h.y) + ' · ' + num(done) + '/' + num(keys.length),
       empty: t('افتح دليل المسلم مرة واحدة عشان وردك يظهر هنا'),
       stale: t('افتح التطبيق عشان ورد النهاردة يتحسب'),
-      items: keys.map(function (k) { return { n: t(WIRDS[k].name), d: !!w[k] }; })
+      pct: lang === 'ar' ? num(pct) + '٪' : pct + '%',
+      cnt: tf('{n} من {m}', { n: num(done), m: num(keys.length) }),
+      count: done,
+      theme: (st.settings || {}).theme === 'light' ? 'light' : 'dark',
+      items: keys.map(function (k) { return { k: k, n: t(WIRDS[k].name), d: !!w[k] }; })
     }));
   } catch (e) {}
 }
@@ -8769,7 +8800,7 @@ ACT['rem-hour'] = (el) => {
 };
 ACT['rem-perm'] = () => {
   if (typeof Notify !== 'undefined') Notify.request();
-  toast('بعد الإذن التنبيهات هتشتغل');
+  toast(tr('بعد الإذن التنبيهات هتشتغل'));
 };
 
 ACT['fast-toggle'] = (el) => {
@@ -8922,20 +8953,20 @@ ACT['ok-sms'] = () => {
 ACT['count-add'] = (el) => {
   const trip = el.getAttribute('data-trip') === 'hajj' ? 'hajj' : 'umrah';
   Progress.addPrior(trip, 1); haptic(10);
-  toast('العدد بقى ' + ar(trip === 'hajj' ? Progress.hajjCount() : Progress.umrahCount()));
+  toast(tf('العدد بقى {n}', {n: ar(trip === 'hajj' ? Progress.hajjCount() : Progress.umrahCount())}));
   refresh();
 };
 ACT['count-sub'] = (el) => {
   const trip = el.getAttribute('data-trip') === 'hajj' ? 'hajj' : 'umrah';
   Progress.addPrior(trip, -1); haptic(10);
-  toast('العدد بقى ' + ar(trip === 'hajj' ? Progress.hajjCount() : Progress.umrahCount()));
+  toast(tf('العدد بقى {n}', {n: ar(trip === 'hajj' ? Progress.hajjCount() : Progress.umrahCount())}));
   refresh();
 };
 ACT['counter-inc'] = (el) => {
   const kind = el.getAttribute('data-kind');
   const c = COUNTERS[kind];
   const v = counterGet(kind);
-  if (v >= c.max) { toast('العدّاد وقف عند ' + ar(c.max) + ' · الزيادة مش مسموحة'); haptic(30); return; }
+  if (v >= c.max) { toast(tf('العدّاد وقف عند {n} · الزيادة مش مسموحة', {n: ar(c.max)})); haptic(30); return; }
   counterSet(kind, v + 1);
   haptic(12);
   if (v + 1 === c.max) {
@@ -8946,20 +8977,20 @@ ACT['counter-inc'] = (el) => {
   refresh();
 };
 ACT['counter-dec'] = (el) => { const k = el.getAttribute('data-kind'); counterSet(k, Math.max(0, counterGet(k) - 1)); haptic(8); refresh(); };
-ACT['counter-reset'] = (el) => { const k = el.getAttribute('data-kind'); counterSet(k, 0); haptic(20); toast('اتصفّر'); refresh(); };
+ACT['counter-reset'] = (el) => { const k = el.getAttribute('data-kind'); counterSet(k, 0); haptic(20); toast(tr('اتصفّر')); refresh(); };
 ACT['counter-done'] = (el) => {
   const k = el.getAttribute('data-kind');
   const c = COUNTERS[k];
   if (c.stage) Progress.markUmrah(c.stage, true);
   if (c.task) Progress.markHajj(c.task, true);
   haptic(16);
-  toast('اتعلمت إنها تمّت');
+  toast(tr('اتعلمت إنها تمّت'));
   Router.back();
 };
 ACT['tasbih-inc'] = () => {
   const st = Store.state;
   const preset = TASBIH_PRESETS.find(p => p.id === st.tasbih.preset) || TASBIH_PRESETS[0];
-  if (preset.count > 0 && st.tasbih.count >= preset.count) { haptic(30); toast('وصلت ' + ar(preset.count) + ' · صفّر أو اختار عدّ تاني'); return; }
+  if (preset.count > 0 && st.tasbih.count >= preset.count) { haptic(30); toast(tf('وصلت {n} · صفّر أو اختار عدّ تاني', {n: ar(preset.count)})); return; }
   st.tasbih.count++;
   st.tasbih.total++;
   const k = todayKey();
@@ -8981,7 +9012,7 @@ ACT['tasbih-inc'] = () => {
   }
 };
 ACT['tasbih-reset'] = () => { Store.state.tasbih.count = 0; Store.save(); haptic(20); refresh(); };
-ACT['tasbih-save'] = () => { toast('العدّ محفوظ'); haptic(14); };
+ACT['tasbih-save'] = () => { toast(tr('العدّ محفوظ')); haptic(14); };
 ACT['tasbih-preset'] = (el) => {
   const st = Store.state;
   st.tasbih.preset = el.getAttribute('data-id');
@@ -9097,19 +9128,19 @@ ACT['open-ward'] = () => {
   }
   let r = 'bad';
   try { r = String(b.openWard(uri, TADABBUR.fallbackUrl)); } catch (e) { r = 'bad'; }
-  if (r === 'fallback') toast(tr('تدبر مش متسطّب · فتحنا رابط التحميل'));
+  if (r === 'fallback') toast(tr('تدبر مش متسطّب · فتحنالك صفحة القراءة في المتصفح'));
   else if (r !== 'ok') toast(tr('مقدرناش نفتح تدبر'));
 };
 ACT['backup-copy'] = () => copyText(Store.exportJSON(), 'النسخة اتنسخت · احفظها في ملاحظاتك');
 ACT['backup-paste'] = () => {
   const txt = window.prompt('الصق النسخة الاحتياطية هنا');
   if (!txt) return;
-  try { Store.importJSON(txt); applySettings(); migrateState(); toast('اتسترجع'); Router.replace('home'); }
-  catch (e) { toast('النسخة مش مقروءة'); }
+  try { Store.importJSON(txt); applySettings(); migrateState(); toast(tr('اتسترجع')); Router.replace('home'); }
+  catch (e) { toast(tr('النسخة مش مقروءة')); }
 };
 ACT['wipe'] = () => {
   if (!window.confirm('هتمسح كل البيانات من الموبايل. متأكد؟')) return;
-  Store.reset(); applySettings(); toast('اتمسح كله'); Router.replace('onboard');
+  Store.reset(); applySettings(); toast(tr('اتمسح كله')); Router.replace('onboard');
 };
 
 /* ---------------- شيت وتوست ---------------- */
@@ -9208,7 +9239,7 @@ function fallbackCopy(txt, okMsg) {
   ta.style.opacity = '0';
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('مش عارف أنسخ'); }
+  try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast(tr('مش عارف أنسخ')); }
   document.body.removeChild(ta);
 }
 
@@ -9245,7 +9276,7 @@ document.addEventListener('click', (e) => {
     }
   } catch (err) {
     // أي ضغطة تفشل ما تسيبش الشاشة واقفة
-    try { toast('حصل خطأ — جرّب تاني'); } catch (e2) {}
+    try { toast(tr('حصل خطأ — جرّب تاني')); } catch (e2) {}
   }
 });
 document.getElementById('scrim').addEventListener('click', closeSheet);
