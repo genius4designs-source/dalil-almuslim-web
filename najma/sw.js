@@ -1,6 +1,6 @@
-const CACHE = 'najma-v6';
+const CACHE = 'najma-v7';
 const ASSETS = ['./','./index.html','./styles.css','./app.js','./manifest.webmanifest',
-  './fonts/cairo.woff2','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png','./icons/favicon-64.png'];
+  './fonts/cairo.woff2','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png','./icons/favicon-64.png','./photos/gate.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

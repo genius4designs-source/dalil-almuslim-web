@@ -245,3 +245,35 @@ tbody tr.tap:active{background:var(--surface2)}
   .print-table tr.gold td{color:#8A6A12;font-weight:700}
   .print-foot{margin-top:16px;font-size:11px;color:#777;text-align:center}
 }
+
+/* ---------- gate / PIN ---------- */
+:root{--gate-photo:url('photos/gate.jpg')}
+html[data-theme="light"] .gate-brand{background-image:linear-gradient(180deg,rgba(49,81,68,.80) 0%,rgba(29,53,41,.90) 100%),var(--gate-photo,none)}
+.gate{min-height:100%;display:flex;flex-direction:column;gap:0}
+.gate-brand{background-image:linear-gradient(180deg,rgba(49,81,68,.88) 0%,rgba(23,44,34,.95) 100%),var(--gate-photo,none);background-size:cover;background-position:center;padding:calc(env(safe-area-inset-top) + 22px) 18px 20px;text-align:center;color:#F4F8F5}
+.gate-brand .glogo{width:72px;height:72px;border-radius:20px;overflow:hidden;margin:0 auto 10px;border:2px solid rgba(227,188,42,.55);box-shadow:0 12px 26px -14px #000}
+.gate-brand .glogo img{width:100%;height:100%}
+.gate-brand h1{font-size:17px;margin:0;color:#FFFFFF;font-weight:700}
+.gate-brand p{font-size:11.5px;color:#C8DCCF;margin:5px 0 0;line-height:1.7}
+.gate-facts{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.gate-facts span{font-size:9.5px;font-weight:600;color:#EFE2B8;background:rgba(227,188,42,.14);border:1px solid rgba(227,188,42,.32);border-radius:999px;padding:4px 9px}
+.gate-card{flex:1;background:var(--bg);padding:16px 14px calc(env(safe-area-inset-bottom) + 18px)}
+.gate-card h2{font-size:15px;margin:2px 0 12px;color:var(--green-txt)}
+.who{display:flex;align-items:center;gap:11px;width:100%;text-align:right;padding:11px;border-radius:16px;background:var(--surface);border:1px solid var(--line2);margin-bottom:9px}
+.who .ini{width:42px;height:42px;border-radius:50%;background:var(--goldbg);border:1px solid var(--line);color:var(--gold-2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+.who .nm{font-size:13.5px;font-weight:700;color:var(--text)}
+.who .rl{font-size:10.5px;color:var(--muted);margin-top:2px}
+.who .ch{margin-inline-start:auto;color:var(--muted3);flex:none}
+.pin-wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px)}
+.pin-ava{width:64px;height:64px;border-radius:50%;background:var(--goldbg);border:1px solid var(--line);color:var(--gold-2);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin-bottom:10px}
+.pin-name{font-size:15px;font-weight:700;color:var(--green-txt)}
+.pin-sub{font-size:11px;color:var(--muted);margin-top:3px;margin-bottom:16px}
+.pin-dots{display:flex;gap:12px;margin-bottom:6px;direction:ltr}
+.pin-dots i{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--gold);background:transparent}
+.pin-dots i.on{background:var(--gold)}
+.pin-err{font-size:11.5px;color:var(--neg);font-weight:600;min-height:16px;margin:6px 0 8px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%;max-width:300px}
+.pin-key{height:54px;border-radius:16px;background:var(--surface);border:1px solid var(--line2);color:var(--text);font-size:19px;font-weight:700}
+.pin-key.fn{font-size:12.5px;color:var(--gold-2);background:var(--goldbg);border-color:var(--line)}
+.pin-key:active{background:var(--surface3)}
+.pin-foot{margin-top:14px;font-size:11px;color:var(--muted)}

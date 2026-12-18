@@ -167,7 +167,7 @@ function newSalt() {
 async function createUser(username, name, role, pw, permObj) {
   const salt = newSalt();
   const hash = await hashPw(pw, salt);
-  const u = { id: uid('u'), username: String(username).trim(), name: String(name).trim(), role: role || 'staff', salt, hash, perm: permObj || defaultPerm(), createdAt: new Date().toISOString() };
+  const u = { id: uid('u'), username: String(username).trim(), name: String(name).trim(), role: role || 'staff', salt, hash: hash, pinHash: hash, perm: permObj || defaultPerm(), createdAt: new Date().toISOString() };
   DB.users.push(u); saveDB();
   return u;
 }
@@ -369,8 +369,14 @@ window.addEventListener('popstate', () => { CUR = readHash(); render(); });
 function render() {
   const root = $('#app');
   closeSheet();
-  if (!DB.users.length) { root.innerHTML = setupScreen(); return; }
-  if (!USER) { root.innerHTML = loginScreen(); return; }
+  if (!DB.users.length) { root.innerHTML = setupScreen(); bindAuthInputs(); return; }
+  if (!USER) {
+    if (AUTH.step === 'pin' && AUTH.userId) root.innerHTML = pinScreen();
+    else if (AUTH.step === 'setpin' && AUTH.userId) root.innerHTML = setPinScreen();
+    else { AUTH.step = 'gate'; root.innerHTML = gateScreen(); }
+    bindAuthInputs();
+    return;
+  }
   if (CUR.name !== 'settings' && CUR.name !== 'home' && CUR.name !== 'users' && CUR.name !== 'userform' && CUR.name !== 'activity' && CUR.name !== 'branches' && CUR.name !== 'crop' && !can(CUR.name)) {
     CUR = { name: 'home', params: {} };
   }
@@ -411,25 +417,103 @@ function afterRender() {
 }
 
 /* ---------- auth screens ---------- */
-function setupScreen() {
-  return '<main class="center"><div class="auth"><div class="logo"><img src="icons/icon-512.png" alt=""></div>' +
-    '<h1>حسابات مؤسسة النجمة الذهبية</h1><p class="s">أول مرة تفتح النظام — اعمل باسورد المالك<br>اسم الدخول: <b style="color:var(--gold-2)">mohammedsalah</b> — الاسم: محمد صلاح</p>' +
-    '<div class="card">' +
-    '<div class="field"><label>الباسورد الجديد</label><input class="inp" id="pw1" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></div>' +
-    '<div class="field"><label>تأكيد الباسورد</label><input class="inp" id="pw2" type="password" autocomplete="new-password"></div>' +
-    '<div class="save-hint" id="authErr"></div>' +
-    '<button class="save" data-act="doSetup">' + ic('lock', 17) + ' إنشاء الحساب</button></div>' +
-    '<div class="switchline">الباسورد بيتخزن مشفّر على الجهاز — مفيش حد يقدر يقراه.</div></div></main>';
+let AUTH = { step: 'gate', userId: null, digits: '', err: '', first: '', second: '' };
+const initialOf = n => (String(n || '؟').trim().charAt(0) || '؟');
+const roleName = u => u.role === 'owner' ? 'مالك' : 'موظف';
+function brandPanel() {
+  return '<div class="gate-brand"><div class="glogo"><img src="icons/icon-512.png" alt=""></div>' +
+    '<h1>حسابات مؤسسة النجمة الذهبية</h1>' +
+    '<p>مشتريات ومبيعات وتحويلات وصندوق — كل حاجة في مكان واحد</p>' +
+    '<div class="gate-facts"><span>' + ic('check', 11) + ' بياناتك على جهازك</span>' +
+    '<span>' + ic('cam', 11) + ' صورة القيد إجبارية</span>' +
+    '<span>' + ic('safe', 11) + ' بالجنيه والدينار</span></div></div>';
 }
-function loginScreen() {
-  const owner = DB.users.find(u => u.role === 'owner') || DB.users[0];
-  return '<main class="center"><div class="auth"><div class="logo"><img src="icons/icon-512.png" alt=""></div>' +
-    '<h1>حسابات مؤسسة النجمة الذهبية</h1><p class="s">سجّل دخولك عشان تكمل</p>' +
-    '<div class="card">' +
-    '<div class="field"><label>اسم الدخول</label><input class="inp" id="lgUser" type="text" autocomplete="username" value="' + esc(owner ? owner.username : 'mohammedsalah') + '"></div>' +
-    '<div class="field"><label>الباسورد</label><input class="inp" id="lgPass" type="password" autocomplete="current-password"></div>' +
+function gateScreen() {
+  let rows = '';
+  DB.users.forEach(u => {
+    rows += '<button class="who" data-act="pickUser" data-id="' + u.id + '"><div class="ini">' + esc(initialOf(u.name)) + '</div>' +
+      '<div><div class="nm">' + esc(u.name) + '</div><div class="rl">' + roleName(u) + '</div></div>' +
+      '<span class="ch">' + ic('chv', 18) + '</span></button>';
+  });
+  return '<div class="gate">' + brandPanel() +
+    '<div class="gate-card"><h2>مين اللي على الجهاز؟</h2>' + rows + '</div></div>';
+}
+function pinDots() {
+  let d = '';
+  for (let i = 0; i < 4; i++) d += '<i class="' + (i < AUTH.digits.length ? 'on' : '') + '"></i>';
+  return '<div class="pin-dots">' + d + '</div>';
+}
+function pinScreen() {
+  const u = DB.users.find(x => x.id === AUTH.userId);
+  if (!u) { AUTH.step = 'gate'; return gateScreen(); }
+  let pad = '';
+  for (let n = 1; n <= 9; n++) pad += '<button class="pin-key" data-act="pinDigit" data-d="' + n + '">' + fmt(n) + '</button>';
+  pad += '<button class="pin-key fn" data-act="pinBack">' + ic('chv', 18) + '</button>';
+  pad += '<button class="pin-key" data-act="pinDigit" data-d="0">٠</button>';
+  pad += '<button class="pin-key fn" data-act="pinDel">مسح</button>';
+  return '<div class="pin-wrap"><div class="pin-ava">' + esc(initialOf(u.name)) + '</div>' +
+    '<div class="pin-name">' + esc(u.name) + '</div><div class="pin-sub">اكتب الـ PIN بتاعك</div>' +
+    pinDots() + '<div class="pin-err">' + esc(AUTH.err || '') + '</div>' +
+    '<div class="pin-pad">' + pad + '</div>' +
+    '<button class="pin-foot" data-act="backGate">‹ رجوع للأسماء</button></div>';
+}
+function setupScreen() {
+  return '<div class="gate">' + brandPanel() +
+    '<div class="gate-card"><h2>إعداد حساب المالك</h2>' +
+    '<div class="card" style="margin:0"><div class="field"><label>الاسم</label><input class="inp" id="stName" type="text" value="محمد صلاح"></div>' +
+    '<div class="field"><label>اسم الدخول</label><input class="inp" id="stUser" type="text" value="mohammedsalah" autocapitalize="none"></div>' +
+    '<div class="field"><label>PIN (٤ أرقام)</label><input class="inp" id="stPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>' +
+    '<div class="field"><label>تأكيد الـ PIN</label><input class="inp" id="stPin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>' +
     '<div class="save-hint" id="authErr"></div>' +
-    '<button class="save" data-act="doLogin">' + ic('lock', 17) + ' دخول</button></div></div></main>';
+    '<button class="save" data-act="doSetup">' + ic('lock', 17) + ' ابدأ</button></div>' +
+    '<div class="switchline">الـ PIN بيتخزن مشفّر على الجهاز — مفيش رقم افتراضي في الكود.</div></div></div>';
+}
+function setPinScreen() {
+  const u = DB.users.find(x => x.id === AUTH.userId);
+  return '<div class="gate">' + brandPanel() +
+    '<div class="gate-card"><h2>اعمل PIN لحساب ' + esc(u ? u.name : '') + '</h2>' +
+    '<div class="card" style="margin:0">' +
+    '<div class="field"><label>PIN جديد (٤ أرقام)</label><input class="inp" id="npPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>' +
+    '<div class="field"><label>تأكيد الـ PIN</label><input class="inp" id="npPin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>' +
+    '<div class="save-hint" id="authErr"></div>' +
+    '<button class="save" data-act="saveNewPin">حفظ ودخول</button></div></div></div>';
+}
+async function verifyPin(u, pin) {
+  if (!u.pinHash) return null;
+  const h = await hashPw(pin, u.salt);
+  return h === u.pinHash;
+}
+async function setPinFor(u, pin) {
+  if (!u.salt) u.salt = newSalt();
+  u.pinHash = await hashPw(pin, u.salt);
+  saveDB();
+}
+
+function bindAuthInputs() {
+  ['stPin', 'stPin2', 'npPin', 'npPin2'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', function () { el.value = toAscii(el.value).replace(/[^0-9]/g, '').slice(0, 4); });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      if (id === 'stPin' || id === 'stPin2') ACT.doSetup(); else ACT.saveNewPin();
+    });
+  });
+}
+async function submitPin() {
+  var u = DB.users.find(function (x) { return x.id === AUTH.userId; });
+  if (!u) { AUTH = { step: 'gate', userId: null, digits: '', err: '' }; render(); return; }
+  var ok = await verifyPin(u, AUTH.digits);
+  if (ok) {
+    setSession(u);
+    logAct('تسجيل دخول', u.name);
+    AUTH = { step: 'gate', userId: null, digits: '', err: '' };
+    go('home', {}, true); render();
+  } else {
+    AUTH.digits = ''; AUTH.err = 'الرقم غلط — حاول تاني';
+    render();
+  }
 }
 
 /* ---------- shared bits ---------- */
@@ -845,7 +929,8 @@ function settingsView() {
   }
   h += setRow('rates', 'chart', 'أسعار العملات', 'للتحويل للجنيه');
   if (isOwner()) h += setRow('setOpening', 'safe', 'الرصيد الابتدائي للصندوق', egp(num(DB.settings.opening) || 0));
-  h += setRow('changePw', 'key', 'تغيير الباسورد', '');
+  h += setRow('gateBg', 'img', 'خلفية الدخول', 'صورة من جهازك أو الأصل');
+  h += setRow('changePw', 'key', 'تغيير الـ PIN', '');
   if (isOwner()) h += setRow('backup', 'doc', 'نسخة احتياطية', 'تصدير / استرجاع');
   h += '</div>';
   h += '<button class="ghost danger" data-act="logout">' + ic('logout', 16) + ' خروج</button>';
@@ -1043,9 +1128,9 @@ function setOpeningSheet() {
 }
 function changePwSheet() {
   openSheet('<h3>تغيير الباسورد</h3><div class="sh-sub">لحساب ' + esc(USER.username) + '</div>' +
-    '<div class="field"><label>الباسورد الحالي</label><input class="inp" id="cpOld" type="password" autocomplete="current-password"></div>' +
-    '<div class="field"><label>الباسورد الجديد</label><input class="inp" id="cpNew" type="password" autocomplete="new-password"></div>' +
-    '<div class="field"><label>تأكيد الباسورد</label><input class="inp" id="cpNew2" type="password" autocomplete="new-password"></div>' +
+    '<div class="field"><label>الـ PIN الحالي</label><input class="inp" id="cpOld" type="password" inputmode="numeric" maxlength="4"></div>' +
+    '<div class="field"><label>الـ PIN الجديد</label><input class="inp" id="cpNew" type="password" inputmode="numeric" maxlength="4"></div>' +
+    '<div class="field"><label>تأكيد الـ PIN</label><input class="inp" id="cpNew2" type="password" inputmode="numeric" maxlength="4"></div>' +
     '<div class="save-hint" id="cpErr"></div>' +
     '<button class="save" data-act="savePw">حفظ</button>' +
     '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إلغاء</button>');
@@ -1067,11 +1152,33 @@ function backupSheet() {
     '<button class="save" data-act="restoreBackup">استرجاع</button>' +
     '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إغلاق</button>');
 }
+function gateBgSheet() {
+  openSheet('<h3>خلفية الدخول</h3><div class="sh-sub">اختار صورة من جهازك، أو رجّع الصورة الأصلية</div>' +
+    '<button class="ghost" data-act="pickGatePhoto">' + ic('img', 16) + ' اختيار صورة من الجهاز</button>' +
+    '<button class="ghost" style="margin-top:8px" data-act="resetGatePhoto">رجوع للأصل</button>' +
+    '<input type="file" id="gateInput" accept="image/*" style="display:none">' +
+    '<button class="ghost" style="margin-top:14px" data-act="closeSheet">إغلاق</button>');
+  var el = document.getElementById('gateInput');
+  if (el) el.addEventListener('change', onGatePhotoPicked);
+}
+async function onGatePhotoPicked(ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  var blob = await compressImage(f);
+  await putPhoto('gate-bg', blob);
+  var url = URL.createObjectURL(blob);
+  document.documentElement.style.setProperty('--gate-photo', 'url(' + url + ')');
+  closeSheet(); toast('اتغيرت خلفية الدخول'); render();
+}
+async function applyGateBg() {
+  var b = await getPhoto('gate-bg');
+  if (b) document.documentElement.style.setProperty('--gate-photo', 'url(' + URL.createObjectURL(b) + ')');
+}
 function addUserSheet() {
   openSheet('<h3>إضافة مستخدم</h3><div class="sh-sub">بعد الإضافة تظبط له الصلاحيات من الشاشة اللي بعدها</div>' +
     '<div class="field"><label>الاسم</label><input class="inp" id="nuName" type="text" placeholder="مثال: محمود"></div>' +
     '<div class="field"><label>اسم الدخول</label><input class="inp" id="nuUser" type="text" placeholder="مثال: mahmoud" autocapitalize="none"></div>' +
-    '<div class="field"><label>الباسورد</label><input class="inp" id="nuPass" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></div>' +
+    '<div class="field"><label>PIN (٤ أرقام)</label><input class="inp" id="nuPass" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>' +
     '<div class="save-hint" id="nuErr"></div>' +
     '<button class="save" data-act="createUserBtn">إضافة</button>' +
     '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إلغاء</button>');
@@ -1136,28 +1243,54 @@ const ACT = {
     logAct('إرسالية', cropName(v.crop) + ' — ' + fmt(v.tons) + ' طن — مكسب الطن ' + fmt(v.sell - v.buy));
     closeSheet(); toast('اتسجلت الإرسالية'); render();
   },
-  closeSheet: () => closeSheet(),
-  logout: () => { if (confirm('تسجيل الخروج؟')) logout(); },
-  doSetup: async () => {
-    const p1 = $('#pw1').value, p2 = $('#pw2').value;
-    const err = $('#authErr');
-    if (p1.length < 6) { err.textContent = 'الباسورد لازم ٦ حروف على الأقل'; err.classList.add('err'); return; }
-    if (p1 !== p2) { err.textContent = 'الباسوردين مش زي بعض'; err.classList.add('err'); return; }
-    const u = await createUser('mohammedsalah', 'محمد صلاح', 'owner', p1, fullPerm());
+  pickUser: function (el) {
+    var id = el.getAttribute('data-id');
+    var u = DB.users.find(function (x) { return x.id === id; });
+    AUTH = { step: (u && u.pinHash) ? 'pin' : 'setpin', userId: id, digits: '', err: '' };
+    render();
+  },
+  pinDigit: function (el) {
+    if (AUTH.digits.length >= 4) return;
+    AUTH.digits += el.getAttribute('data-d');
+    AUTH.err = '';
+    render();
+    if (AUTH.digits.length === 4) setTimeout(submitPin, 150);
+  },
+  pinDel: function () { AUTH.digits = AUTH.digits.slice(0, -1); AUTH.err = ''; render(); },
+  pinBack: function () { AUTH = { step: 'gate', userId: null, digits: '', err: '' }; render(); },
+  backGate: function () { AUTH = { step: 'gate', userId: null, digits: '', err: '' }; render(); },
+  doSetup: async function () {
+    var name = ($('#stName').value || '').trim() || 'محمد صلاح';
+    var un = ($('#stUser').value || '').trim() || 'mohammedsalah';
+    var p1 = $('#stPin').value, p2 = $('#stPin2').value;
+    var err = $('#authErr');
+    if (!/^\d{4}$/.test(p1)) { err.textContent = 'الـ PIN لازم ٤ أرقام'; err.classList.add('err'); return; }
+    if (p1 !== p2) { err.textContent = 'الرقمين مش زي بعض'; err.classList.add('err'); return; }
+    var u = await createUser(un, name, 'owner', p1, fullPerm());
     setSession(u);
     logAct('إنشاء حساب المالك', 'أول تشغيل للنظام');
     toast('تم إنشاء الحساب');
+    AUTH = { step: 'gate', userId: null, digits: '', err: '' };
     go('home', {}, true); render();
   },
-  doLogin: async () => {
-    const u = $('#lgUser').value, p = $('#lgPass').value;
-    const err = $('#authErr');
-    const ok = await checkLogin(u, p);
-    if (!ok) { err.textContent = 'اسم الدخول أو الباسورد غلط'; err.classList.add('err'); return; }
-    setSession(ok);
-    logAct('تسجيل دخول', ok.name);
+  saveNewPin: async function () {
+    var u = DB.users.find(function (x) { return x.id === AUTH.userId; });
+    if (!u) return;
+    var p1 = $('#npPin').value, p2 = $('#npPin2').value;
+    var err = $('#authErr');
+    if (!/^\d{4}$/.test(p1)) { err.textContent = 'الـ PIN لازم ٤ أرقام'; err.classList.add('err'); return; }
+    if (p1 !== p2) { err.textContent = 'الرقمين مش زي بعض'; err.classList.add('err'); return; }
+    await setPinFor(u, p1);
+    setSession(u);
+    logAct('تحديد PIN', u.name);
+    AUTH = { step: 'gate', userId: null, digits: '', err: '' };
     go('home', {}, true); render();
   },
+  gateBg: function () { gateBgSheet(); },
+  pickGatePhoto: function () { var el = document.getElementById('gateInput'); if (el) el.click(); },
+  resetGatePhoto: async function () { await delPhoto('gate-bg'); document.documentElement.style.removeProperty('--gate-photo'); closeSheet(); toast('رجعت الصورة الأصلية'); render(); },
+  closeSheet: () => closeSheet(),
+  logout: () => { if (confirm('تسجيل الخروج؟')) logout(); },
   setDir: el => { EF.direction = el.getAttribute('data-dir'); refreshForm(); },
   setLevel: el => { EF.level = el.getAttribute('data-level'); EF.instTouched = false; refreshForm(); },
   pickPhoto: () => { const i = $('#photoInput'); if (i) i.click(); },
@@ -1239,14 +1372,13 @@ const ACT = {
   savePw: async () => {
     const o = $('#cpOld').value, n = $('#cpNew').value, n2 = $('#cpNew2').value;
     const err = $('#cpErr');
-    const ok = await checkLogin(USER.username, o);
-    if (!ok) { err.textContent = 'الباسورد الحالي غلط'; err.classList.add('err'); return; }
-    if (n.length < 6) { err.textContent = 'الباسورد الجديد ٦ حروف على الأقل'; err.classList.add('err'); return; }
+    const ok = await verifyPin(USER, o);
+    if (!ok) { err.textContent = 'الـ PIN الحالي غلط'; err.classList.add('err'); return; }
+    if (!/^\d{4}$/.test(n)) { err.textContent = 'الـ PIN الجديد لازم ٤ أرقام'; err.classList.add('err'); return; }
     if (n !== n2) { err.textContent = 'التأكيد مش زي الباسورد'; err.classList.add('err'); return; }
-    USER.salt = newSalt(); USER.hash = await hashPw(n, USER.salt);
-    const dbU = DB.users.find(u => u.id === USER.id); if (dbU) { dbU.salt = USER.salt; dbU.hash = USER.hash; }
-    saveDB(); logAct('تغيير الباسورد', USER.username);
-    closeSheet(); toast('تم تغيير الباسورد');
+    await setPinFor(USER, n);
+    logAct('تغيير الـ PIN', USER.name);
+    closeSheet(); toast('تم تغيير الـ PIN');
   },
   backup: () => backupSheet(),
   copyBackup: async () => {
@@ -1274,7 +1406,7 @@ const ACT = {
     if (!name) { err.textContent = 'اكتب الاسم'; err.classList.add('err'); return; }
     if (un.length < 3) { err.textContent = 'اسم الدخول ٣ حروف على الأقل'; err.classList.add('err'); return; }
     if (DB.users.some(u => u.username.toLowerCase() === un.toLowerCase())) { err.textContent = 'اسم الدخول مستخدم بالفعل'; err.classList.add('err'); return; }
-    if (pw.length < 6) { err.textContent = 'الباسورد ٦ حروف على الأقل'; err.classList.add('err'); return; }
+    if (!/^\d{4}$/.test(pw)) { err.textContent = 'الـ PIN لازم ٤ أرقام'; err.classList.add('err'); return; }
     const u = await createUser(un, name, 'staff', pw, defaultPerm());
     logAct('إضافة مستخدم', name + ' (' + un + ')');
     closeSheet(); toast('اتضاف المستخدم'); go('userform', { id: u.id });
@@ -1347,6 +1479,7 @@ function boot() {
   try { th = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { }
   applyTheme(th);
   restoreSession();
+  applyGateBg();
   CUR = readHash();
   render();
   if ('serviceWorker' in navigator) {
