@@ -469,7 +469,7 @@ function homeView() {
     const k = DB.settings.kwd || {};
     h += '<button class="kwd" data-act="refreshKwd"><div><div class="k">سعر الدينار الكويتي اليوم</div>' +
       '<div class="v">' + (k.value ? (fmt(k.value) + ' ج.م') : 'بيتأكد') + '</div>' +
-      '<div class="d">' + (k.asOf ? ('آخر تحديث: ' + k.asOf) : 'مستني المصدر — دوس للتحديث') + '</div></div>' +
+      '<div class="d">' + (k.asOf ? ('آخر تحديث: ' + kwdDate(k)) : 'مستني المصدر — دوس للتحديث') + '</div></div>' +
       '<span style="color:var(--muted3)">' + ic('trend', 20) + '</span></button>';
   }
   if (can('market')) {
@@ -1375,13 +1375,23 @@ async function refreshKwd(force) {
     const j = await r.json();
     const v = j && j.rates && j.rates.EGP;
     if (v > 0) {
-      DB.settings.kwd = { value: v, asOf: j.time_last_update_utc || new Date().toISOString(), fetchedAt: new Date().toISOString(), source: 'open.er-api.com' };
+      let asOf = localISO();
+      try { if (j.time_last_update_utc) asOf = localISO(new Date(j.time_last_update_utc)); } catch (e) { }
+      DB.settings.kwd = { value: v, asOf: asOf, fetchedAt: new Date().toISOString(), source: 'open.er-api.com' };
       if (!DB.settings.rates.KWD) DB.settings.rates.KWD = v;
       saveDB();
       return true;
     }
   } catch (e) { }
   return false;
+}
+
+function kwdDate(k) {
+  if (!k || !k.asOf) return '';
+  const s = String(k.asOf);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return dfmt(s);
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? s : dfmt(localISO(d));
 }
 
 /* ---------- market counter ---------- */
