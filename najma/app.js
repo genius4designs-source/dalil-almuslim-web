@@ -126,6 +126,83 @@ async function photoURL(id) {
   photoURLs[id] = URL.createObjectURL(b);
   return photoURLs[id];
 }
+/* ---------- multi-photo picker (camera + studio, up to 5) ---------- */
+const MAX_PHOTOS = 5;
+const PH = { entry: [], market: [], cash: [] };
+const PHMETA = {};
+function photoInnerHtml(ctx) {
+  const meta = PHMETA[ctx] || { label: 'صور', required: false };
+  const items = PH[ctx] || [];
+  const full = items.length >= MAX_PHOTOS;
+  let h = '<div class="card"><div class="card-h"><span>' + esc(meta.label) + '</span><span class="req' + (items.length ? ' ok' : '') + '">' +
+    (items.length ? (fmt(items.length) + ' من ' + fmt(MAX_PHOTOS)) : (meta.required ? 'إجباري' : 'اختياري')) + '</span></div>';
+  if (items.length) {
+    h += '<div class="pgrid">' + items.map((p, i) =>
+      '<div class="pcell"><img src="' + p.url + '" data-act="viewPhoto" alt="صورة ' + (i + 1) + '">' +
+      '<button class="pdel" data-act="delPhoto" data-ctx="' + ctx + '" data-i="' + i + '" aria-label="حذف">×</button></div>').join('') + '</div>';
+  }
+  if (!full) {
+    h += '<div class="grid2" style="gap:8px">' +
+      '<button class="ghost" data-act="photoCam" data-ctx="' + ctx + '">' + ic('cam', 17) + ' صوّر</button>' +
+      '<button class="ghost" data-act="photoLib" data-ctx="' + ctx + '">' + ic('img', 17) + ' من الاستديو</button></div>';
+  } else {
+    h += '<div class="hint">وصلت للحد الأقصى ' + fmt(MAX_PHOTOS) + ' صور — امسح صورة لو عايز تضيف غيرها</div>';
+  }
+  h += '<input type="file" id="phCam_' + ctx + '" accept="image/*" capture="environment" style="display:none">' +
+    '<input type="file" id="phLib_' + ctx + '" accept="image/*" multiple style="display:none">' +
+    '<div class="hint" style="margin-top:8px">دوس على أي صورة تشوفها بالحجم الكامل</div></div>';
+  return h;
+}
+function photoAreaHtml(ctx, label, required) {
+  PHMETA[ctx] = { label: label, required: !!required };
+  return '<div id="phArea_' + ctx + '">' + photoInnerHtml(ctx) + '</div>';
+}
+function bindPhotoArea(ctx) {
+  ['phCam_', 'phLib_'].forEach(function (pre) {
+    const el = document.getElementById(pre + ctx);
+    if (el) el.addEventListener('change', function (ev) { onPhotosPicked(ev, ctx); });
+  });
+}
+function refreshPhotoArea(ctx) {
+  const box = document.getElementById('phArea_' + ctx);
+  if (!box) return;
+  box.innerHTML = photoInnerHtml(ctx);
+  bindPhotoArea(ctx);
+}
+async function onPhotosPicked(ev, ctx) {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  const items = PH[ctx] || (PH[ctx] = []);
+  let added = 0;
+  for (let i = 0; i < files.length; i++) {
+    if (items.length >= MAX_PHOTOS) { toast('الحد الأقصى ' + MAX_PHOTOS + ' صور للقيد الواحد', true); break; }
+    const blob = await compressImage(files[i]);
+    items.push({ id: uid('ph'), blob: blob, url: URL.createObjectURL(blob) });
+    added++;
+  }
+  refreshPhotoArea(ctx);
+  const hint = document.getElementById('saveHint');
+  if (hint && (PH.entry || []).length) { hint.textContent = ''; hint.classList.remove('err'); }
+  if (added) toast(added === 1 ? 'الصورة اترفعت' : 'اتضاف ' + added + ' صور');
+}
+function showPhotoFull(url) {
+  if (!url) return;
+  const d = document.createElement('div');
+  d.className = 'pv';
+  d.innerHTML = '<img src="' + url + '" alt="صورة بالحجم الكامل">';
+  d.addEventListener('click', function () { d.remove(); });
+  document.body.appendChild(d);
+}
+function entryPhotoIds(e) {
+  if (!e) return [];
+  if (e.photoIds && e.photoIds.length) return e.photoIds;
+  return e.photoId ? [e.photoId] : [];
+}
+function clearPhotoCtx(ctx) {
+  (PH[ctx] || []).forEach(function (p) { if (p.url) URL.revokeObjectURL(p.url); });
+  PH[ctx] = [];
+}
+
 function compressImage(file) {
   return new Promise(resolve => {
     const url = URL.createObjectURL(file);
@@ -413,7 +490,7 @@ function viewFor(n) {
   }
 }
 function afterRender() {
-  if (CUR.name === 'statement') loadPhotosInto('[data-photo]');
+  if (CUR.name === 'statement' || CUR.name === 'cashbox' || CUR.name === 'crop') loadPhotosInto('[data-photo]');
   if (CUR.name === 'buy' || CUR.name === 'sell' || CUR.name === 'transfer') {
     bindFormInputs();
     loadPhotosInto('[data-photo]');
@@ -607,7 +684,7 @@ const KIND_META = {
 const LEVELS = [['retail', 'قطاعي'], ['wholesale', 'جملة'], ['installment', 'تقسيط']];
 function newEF(kind) {
   const ab = allowedBranches();
-  return { kind: kind, date: localISO(), currency: 'EGP', rate: 1, desc: '', amount: '', partyId: '', direction: 'in', level: 'retail', deposit: '', months: '', installment: '', instTouched: false, photoId: null, photoBlob: null, photoURL: null, branchId: ab[0] || DB.settings.branches[0].id };
+  return { kind: kind, date: localISO(), currency: 'EGP', rate: 1, desc: '', amount: '', partyId: '', direction: 'in', level: 'retail', deposit: '', months: '', installment: '', instTouched: false, branchId: ab[0] || DB.settings.branches[0].id };
 }
 function partiesFor(kind) { const want = KIND_META[kind].party; return DB.parties.filter(p => p.kind === want); }
 function partyOptions(kind, selected) {
@@ -666,20 +743,9 @@ function entryFormHtml(kind) {
     }
   }
   h += '</div>';
-  const has = !!EF.photoURL;
-  h += '<div class="card"><div class="card-h"><span>صورة القيد</span><span class="req' + (has ? ' ok' : '') + '">' + (has ? 'تم' : 'إجباري') + '</span></div>';
-  if (has) {
-    h += '<div class="dropzone filled" data-act="pickPhoto"><img class="thumb" src="' + EF.photoURL + '" alt="صورة القيد"></div>' +
-      '<div class="chips" style="justify-content:center"><button class="fchip" data-act="pickPhoto">تغيير الصورة</button>' +
-      '<button class="fchip" data-act="clearPhoto">حذف الصورة</button></div>';
-  } else {
-    h += '<button class="dropzone" data-act="pickPhoto"><div class="dz-ic">' + ic('cam', 23) + '</div>' +
-      '<div class="dz-t">إرفاق صورة القيد</div><div class="dz-s">صوّر الإيصال أو ارفع صورة واضحة<br>مفيش حفظ قبل اعتماد الصورة</div></button>';
-  }
-  h += '</div>';
+  h += photoAreaHtml('entry', 'صور القيد', true);
   h += '<button class="save" data-act="saveEntry">' + ic('lock', 17) + ' حفظ القيد</button>' +
-    '<div class="save-hint" id="saveHint">' + (has ? '' : 'الصورة إجبارية — زرار الحفظ بيتفعّل بعد رفعها') + '</div>';
-  h += '<input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">';
+    '<div class="save-hint" id="saveHint">' + (PH.entry.length ? '' : 'الصورة إجبارية — ضيف صورة قبل الحفظ') + '</div>';
   return h;
 }
 function refreshForm() {
@@ -703,7 +769,7 @@ function bindFormInputs() {
     refreshForm();
   });
   const pt = $('#fParty'); if (pt) pt.addEventListener('change', e => EF.partyId = e.target.value);
-  const pi = $('#photoInput'); if (pi) pi.addEventListener('change', onPhotoPicked);
+  bindPhotoArea('entry');
   recalcInst();
 }
 function recalcInst(force) {
@@ -719,17 +785,6 @@ function recalcInst(force) {
     const rem = Math.max(0, amt - dep);
     hint.textContent = (m > 0 && amt > 0) ? ('الباقي على العميل ' + money(rem, EF.currency) + ' على ' + fmt(m) + ' شهر') : 'اكتب المبلغ والمقدم وعدد الشهور';
   }
-}
-async function onPhotoPicked(e) {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  const blob = await compressImage(f);
-  EF.photoBlob = blob;
-  if (EF.photoURL) URL.revokeObjectURL(EF.photoURL);
-  EF.photoURL = URL.createObjectURL(blob);
-  EF.photoId = EF.photoId || uid('ph');
-  refreshForm();
-  toast('الصورة اترفعت');
 }
 function lastEntriesCard(kind) {
   const list = visibleEntries().filter(e => e.kind === kind).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
@@ -771,7 +826,9 @@ function cashboxView() {
   h += '<div class="hero"><div class="hk">الرصيد الحالي في الصندوق</div>' +
     '<div class="v">' + fmt(t.balance) + ' <span style="font-size:14px;color:var(--gold-soft)">ج.م</span></div>' +
     '<div class="n">' + (DB.settings.openingAt ? ('الرصيد الابتدائي ' + egp(t.opening) + ' — محفوظ ' + tfmt(DB.settings.openingAt)) : 'لسه مفيش رصيد ابتدائي محفوظ') + '</div>' +
-    '<div class="hint" style="margin-top:7px;color:var(--gold-soft)">الصندوق بالجنيه بس — أي تحويل بعملة تانية بيتحوّل بسعر اليوم ويدخل بالجنيه</div></div>';
+    '<div class="hint" style="margin-top:7px;color:var(--gold-soft)">الصندوق بالجنيه بس — أي تحويل بعملة تانية بيتحوّل بسعر اليوم ويدخل بالجنيه</div>' +
+    ((DB.settings.openingPhotoIds && DB.settings.openingPhotoIds.length) ? '<div class="pgrid" style="margin-top:10px">' + DB.settings.openingPhotoIds.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="ورقة جرد ' + (i + 1) + '"></div>').join('') + '</div>' : '') +
+    '</div>';
   if (canAdd()) h += '<div class="chips" style="margin:0 0 12px"><button class="chipbtn" data-act="setOpening">' + ic('plus', 13) + ' تحديد الرصيد الحالي</button></div>';
   h += '<div class="stats">' + statCard('in', 'down', 'إجمالي الوارد', fmt(t.inflow), 'تحويلات وارد + مبيعات') +
     statCard('out', 'up', 'إجمالي المنصرف', fmt(t.outflow), 'مشتريات + تحويلات صادرة') + '</div>';
@@ -1045,14 +1102,15 @@ async function saveEntry() {
   if (!String(EF.desc || '').trim()) return saveFail('اكتب البيان');
   if (!EF.partyId) return saveFail('اختار الذمة أو اعمل ذمة جديدة');
   if (EF.currency !== 'EGP' && !(num(EF.rate) > 0)) return saveFail('اكتب سعر التحويل للجنيه');
-  if (!EF.photoId) return saveFail('صورة القيد إجبارية — ارفع الصورة الأول');
+  if (!PH.entry.length) return saveFail('صورة القيد إجبارية — ضيف صورة الأول');
   const isInst = EF.kind === 'sale' && EF.level === 'installment';
   if (isInst) {
     if (!(num(EF.months) >= 1)) return saveFail('اكتب عدد الشهور');
     if (!(num(EF.installment) > 0)) return saveFail('القسط الشهري لازم يكون أكبر من صفر');
     if (num(EF.deposit) >= num(EF.amount)) return saveFail('المقدم لازم يكون أقل من المبلغ');
   }
-  if (EF.photoBlob) await putPhoto(EF.photoId, EF.photoBlob);
+  for (let i = 0; i < PH.entry.length; i++) { if (PH.entry[i].blob) await putPhoto(PH.entry[i].id, PH.entry[i].blob); }
+  const photoIds = PH.entry.map(p => p.id);
   const inst = [];
   if (isInst) {
     const m = Math.round(num(EF.months));
@@ -1069,7 +1127,7 @@ async function saveEntry() {
   const e = {
     id: uid('e'), kind: EF.kind, date: EF.date, desc: String(EF.desc).trim(), amount: num(EF.amount),
     currency: EF.currency, rate: EF.currency === 'EGP' ? 1 : num(EF.rate), partyId: EF.partyId,
-    branchId: EF.branchId, photoId: EF.photoId, level: EF.kind === 'sale' ? EF.level : null,
+    branchId: EF.branchId, photoId: photoIds[0] || null, photoIds: photoIds, level: EF.kind === 'sale' ? EF.level : null,
     direction: EF.kind === 'transfer' ? EF.direction : null,
     deposit: isInst ? num(EF.deposit) : 0, months: isInst ? Math.round(num(EF.months)) : 0,
     installment: isInst ? num(EF.installment) : 0, installments: inst,
@@ -1083,6 +1141,7 @@ async function saveEntry() {
     e.desc + ' — ' + money(e.amount, e.currency) + ' — ' + partyName(e.partyId) + (e.status === 'pending' ? ' (في انتظار الموافقة)' : ''));
   const kind = EF.kind;
   EF = newEF(kind);
+  clearPhotoCtx('entry');
   toast(e.status === 'pending' ? 'اتسجل — مستني موافقة المسؤول' : 'تم حفظ القيد');
   render();
 }
@@ -1101,7 +1160,11 @@ function openEntrySheet(id) {
     (e.level ? '<div class="rowline" style="margin-bottom:8px"><span class="hint">سعر البيع</span><b>' + (e.level === 'retail' ? 'قطاعي' : e.level === 'wholesale' ? 'جملة' : 'تقسيط') + '</b></div>' : '') +
     (e.level === 'installment' ? '<div class="rowline"><span class="hint">مقدم / شهور / قسط</span><b>' + fmt(e.deposit) + ' · ' + fmt(e.months) + ' · ' + fmt(e.installment) + '</b></div>' : '') +
     '<div class="rowline" style="margin-top:8px"><span class="hint">سجّله</span><b>' + esc(e.createdBy || '—') + '</b></div></div>';
-  h += '<div class="card" style="padding:8px"><img data-photo="' + e.photoId + '" alt="صورة القيد" style="width:100%;border-radius:12px;max-height:300px;object-fit:contain;background:var(--surface2)"></div>';
+  const pids = entryPhotoIds(e);
+  if (pids.length) {
+    h += '<div class="card"><div class="card-h"><span>صور القيد</span><span class="hint">' + fmt(pids.length) + ' صورة — دوس على الصورة تشوفها بالحجم الكامل</span></div><div class="pgrid">' +
+      pids.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="صورة ' + (i + 1) + '"></div>').join('') + '</div></div>';
+  }
   if (e.status === 'pending' && canApprove()) {
     h += '<div class="grid2" style="margin-bottom:10px"><button class="ghost" data-act="rejectEntry" data-id="' + e.id + '">رفض</button>' +
       '<button class="save" style="margin:0" data-act="approveEntry" data-id="' + e.id + '">موافقة</button></div>';
@@ -1122,13 +1185,21 @@ function newPartySheet() {
     '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إلغاء</button>');
   setTimeout(() => { const el = $('#npName'); if (el) el.focus(); }, 120);
 }
-function setOpeningSheet() {
+async function setOpeningSheet() {
   const t = boxTotals();
+  clearPhotoCtx('cash');
+  const ids = DB.settings.openingPhotoIds || [];
+  for (let i = 0; i < ids.length; i++) {
+    const u = await photoURL(ids[i]);
+    if (u) PH.cash.push({ id: ids[i], url: u });
+  }
   openSheet('<h3>الرصيد الحالي في الصندوق</h3><div class="sh-sub">اكتب النقدية اللي موجودة في الصندوق دلوقتي. النظام بيحسبه رصيد ابتدائي ويضيف عليه الحركات الجديدة.</div>' +
     '<div class="field"><label>الرصيد (ج.م)</label><input class="inp money" id="obVal" type="text" inputmode="decimal" value="' + (num(DB.settings.opening) || '') + '" placeholder="0"></div>' +
     '<div class="hint" style="margin:8px 0 14px">الحركات المسجلة: وارد ' + fmt(t.inflow) + ' · منصرف ' + fmt(t.outflow) + '</div>' +
+    photoAreaHtml('cash', 'صورة ورقة الجرد (اختياري)', false) +
     '<button class="save" data-act="saveOpening">حفظ الرصيد</button>' +
     '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إلغاء</button>');
+  bindPhotoArea('cash');
 }
 function changePwSheet() {
   openSheet('<h3>تغيير الباسورد</h3><div class="sh-sub">لحساب ' + esc(USER.username) + '</div>' +
@@ -1250,13 +1321,17 @@ async function onBackupPicked(ev) {
   location.reload();
 }
 function gateBgSheet() {
-  openSheet('<h3>خلفية الدخول</h3><div class="sh-sub">اختار صورة من جهازك، أو رجّع الصورة الأصلية</div>' +
-    '<button class="ghost" data-act="pickGatePhoto">' + ic('img', 16) + ' اختيار صورة من الجهاز</button>' +
+  openSheet('<h3>خلفية الدخول</h3><div class="sh-sub">صوّر صورة دلوقتي، أو اختار صورة من الاستديو، أو رجّع الأصلية</div>' +
+    '<div class="grid2" style="gap:8px"><button class="ghost" data-act="gateCam">' + ic('cam', 16) + ' صوّر</button>' +
+    '<button class="ghost" data-act="pickGatePhoto">' + ic('img', 16) + ' من الاستديو</button></div>' +
     '<button class="ghost" style="margin-top:8px" data-act="resetGatePhoto">رجوع للأصل</button>' +
     '<input type="file" id="gateInput" accept="image/*" style="display:none">' +
+    '<input type="file" id="gateCamInput" accept="image/*" capture="environment" style="display:none">' +
     '<button class="ghost" style="margin-top:14px" data-act="closeSheet">إغلاق</button>');
   var el = document.getElementById('gateInput');
   if (el) el.addEventListener('change', onGatePhotoPicked);
+  var el2 = document.getElementById('gateCamInput');
+  if (el2) el2.addEventListener('change', onGatePhotoPicked);
 }
 async function onGatePhotoPicked(ev) {
   var f = ev.target.files && ev.target.files[0];
@@ -1322,12 +1397,15 @@ const ACT = {
     render();
   },
   priceCell: el => priceSheet(el.getAttribute('data-crop'), el.getAttribute('data-market')),
-  savePrice: () => {
+  savePrice: async () => {
     const v = num($('#prVal').value), d = $('#prDate').value || localISO();
     if (!(v > 0)) { toast('اكتب السعر', true); return; }
-    DB.market.prices.push({ id: uid('pr'), crop: PRICEF.crop, market: PRICEF.market, price: v, date: d, updatedAt: new Date().toISOString(), updatedBy: USER.name });
+    const ids = [];
+    for (let i = 0; i < PH.market.length; i++) { if (PH.market[i].blob) await putPhoto(PH.market[i].id, PH.market[i].blob); ids.push(PH.market[i].id); }
+    DB.market.prices.push({ id: uid('pr'), crop: PRICEF.crop, market: PRICEF.market, price: v, date: d, photoIds: ids, updatedAt: new Date().toISOString(), updatedBy: USER.name });
     saveDB();
     logAct('سعر سوق', cropName(PRICEF.crop) + ' — ' + mktName(PRICEF.market) + ' — ' + fmt(v) + ' (' + dfmt(d) + ')');
+    clearPhotoCtx('market');
     closeSheet(); toast('اتسجل السعر'); render();
   },
   openCrop: el => go('crop', { id: el.getAttribute('data-crop') }),
@@ -1385,13 +1463,30 @@ const ACT = {
   },
   gateBg: function () { gateBgSheet(); },
   pickGatePhoto: function () { var el = document.getElementById('gateInput'); if (el) el.click(); },
+  gateCam: function () { var el = document.getElementById('gateCamInput'); if (el) el.click(); },
   resetGatePhoto: async function () { await delPhoto('gate-bg'); document.documentElement.style.removeProperty('--gate-photo'); closeSheet(); toast('رجعت الصورة الأصلية'); render(); },
   closeSheet: () => closeSheet(),
   logout: () => { if (confirm('تسجيل الخروج؟')) logout(); },
   setDir: el => { EF.direction = el.getAttribute('data-dir'); refreshForm(); },
   setLevel: el => { EF.level = el.getAttribute('data-level'); EF.instTouched = false; refreshForm(); },
   pickPhoto: () => { const i = $('#photoInput'); if (i) i.click(); },
-  clearPhoto: () => { EF.photoBlob = null; EF.photoId = null; if (EF.photoURL) URL.revokeObjectURL(EF.photoURL); EF.photoURL = null; refreshForm(); },
+  photoCam: el => { const i = document.getElementById('phCam_' + el.getAttribute('data-ctx')); if (i) i.click(); },
+  photoLib: el => { const i = document.getElementById('phLib_' + el.getAttribute('data-ctx')); if (i) i.click(); },
+  delPhoto: el => {
+    const ctx = el.getAttribute('data-ctx'), i = parseInt(el.getAttribute('data-i'), 10);
+    const items = PH[ctx] || [];
+    if (isNaN(i) || !items[i]) return;
+    if (items[i].url) URL.revokeObjectURL(items[i].url);
+    items.splice(i, 1);
+    refreshPhotoArea(ctx);
+  },
+  viewPhoto: el => {
+    const src = el.getAttribute('data-src') || el.getAttribute('src');
+    if (src && src.indexOf('blob:') === 0) { showPhotoFull(src); return; }
+    const id = el.getAttribute('data-photo');
+    if (id) photoURL(id).then(u => showPhotoFull(u));
+    else showPhotoFull(src);
+  },
   saveEntry: () => saveEntry(),
   newParty: () => newPartySheet(),
   createParty: () => {
@@ -1425,16 +1520,20 @@ const ACT = {
     if (i < 0) return;
     const e = DB.entries[i];
     if (!confirm('حذف القيد نهائي؟')) return;
-    DB.entries.splice(i, 1); saveDB(); delPhoto(e.photoId);
+    DB.entries.splice(i, 1); saveDB();
+    entryPhotoIds(e).forEach(function (pid) { delPhoto(pid); });
     logAct('حذف قيد', (e.desc || '') + ' — ' + money(e.amount, e.currency));
     closeSheet(); toast('تم الحذف'); render();
   },
   showPending: () => pendingSheet(),
   setOpening: () => setOpeningSheet(),
-  saveOpening: () => {
+  saveOpening: async () => {
     const v = num($('#obVal').value);
-    DB.settings.opening = v; DB.settings.openingAt = new Date().toISOString(); saveDB();
+    const ids = [];
+    for (let i = 0; i < PH.cash.length; i++) { if (PH.cash[i].blob) await putPhoto(PH.cash[i].id, PH.cash[i].blob); ids.push(PH.cash[i].id); }
+    DB.settings.opening = v; DB.settings.openingAt = new Date().toISOString(); DB.settings.openingPhotoIds = ids; saveDB();
     logAct('تحديد الرصيد الابتدائي', egp(v));
+    clearPhotoCtx('cash');
     closeSheet(); toast('تم حفظ الرصيد'); render();
   },
   rptMonth: el => {
@@ -1655,13 +1754,16 @@ function marketView() {
 let PRICEF = { crop: 'potato', market: 'obour' };
 function priceSheet(crop, market) {
   PRICEF = { crop: crop, market: market };
+  clearPhotoCtx('market');
   const last = latestPrice(crop, market);
   openSheet('<h3>سعر ' + cropName(crop) + ' — ' + mktName(market) + '</h3>' +
     '<div class="sh-sub">' + (last ? ('آخر سعر مسجل ' + fmt(last.price) + ' بتاريخ ' + dfmt(last.date)) : 'مفيش سعر مسجل للسوق ده') + '</div>' +
     '<div class="field"><label>السعر (ج.م / كجم)</label><input class="inp" id="prVal" type="text" inputmode="decimal" placeholder="0"></div>' +
     '<div class="field"><label>تاريخ النشرة</label><input class="inp" type="date" id="prDate" value="' + localISO() + '"></div>' +
+    photoAreaHtml('market', 'صورة النشرة (اختياري)', false) +
     '<button class="save" data-act="savePrice">حفظ السعر</button>' +
     '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إلغاء</button>');
+  bindPhotoArea('market');
 }
 function cropView(crop) {
   const list = (DB.market.prices || []).filter(p => p.crop === crop).sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -1692,7 +1794,9 @@ function cropView(crop) {
     const max = Math.max.apply(null, list.map(p => num(p.price))) || 1;
     list.slice(0, 14).forEach(p => {
       h += '<div class="bar-row"><div class="bar-top"><span>' + mktName(p.market) + ' · ' + dfmt(p.date) + '</span><span>' + fmt(p.price) + '</span></div>' +
-        '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(3, Math.round(num(p.price) / max * 100)) + '%;background:linear-gradient(90deg,var(--tr),var(--gold-2))"></div></div></div>';
+        '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(3, Math.round(num(p.price) / max * 100)) + '%;background:linear-gradient(90deg,var(--tr),var(--gold-2))"></div></div>' +
+        ((p.photoIds && p.photoIds.length) ? '<div class="pgrid" style="margin-top:8px">' + p.photoIds.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="نشرة ' + (i + 1) + '"></div>').join('') + '</div>' : '') +
+        '</div>';
     });
   }
   h += '</div>';

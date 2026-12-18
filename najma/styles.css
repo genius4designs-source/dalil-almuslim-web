@@ -277,3 +277,12 @@ html[data-theme="light"] .gate-brand{background-image:linear-gradient(180deg,rgb
 .pin-key.fn{font-size:12.5px;color:var(--gold-2);background:var(--goldbg);border-color:var(--line)}
 .pin-key:active{background:var(--surface3)}
 .pin-foot{margin-top:14px;font-size:11px;color:var(--muted)}
+
+/* multi-photo grid (camera + studio) */
+.pgrid{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.pcell{position:relative;width:78px;height:78px;border-radius:12px;overflow:hidden;background:var(--surface2);border:1px solid var(--line2)}
+.pcell img{width:100%;height:100%;object-fit:cover;display:block}
+.pdel{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.68);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;font-weight:700}
+.pv{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:14px}
+.pv img{max-width:100%;max-height:100%;border-radius:12px;object-fit:contain}
+.card-h .req{flex:0 0 auto;white-space:nowrap;margin-inline-start:8px}
