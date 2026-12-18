@@ -170,6 +170,7 @@ function refreshPhotoArea(ctx) {
   bindPhotoArea(ctx);
 }
 async function onPhotosPicked(ev, ctx) {
+  setPicker(false);
   const files = Array.from(ev.target.files || []);
   ev.target.value = '';
   const items = PH[ctx] || (PH[ctx] = []);
@@ -258,15 +259,27 @@ async function checkLogin(username, pw) {
   const h = await hashPw(pw, u.salt);
   return h === u.hash ? u : null;
 }
-function setSession(u) { USER = u; localStorage.setItem(SKEY, JSON.stringify({ uid: u.id, exp: Date.now() + 1000 * 60 * 60 * 24 * 60 })); }
+function setSession(u) {
+  USER = u;
+  try { localStorage.removeItem(SKEY); } catch (e) { }
+  try { sessionStorage.setItem(SKEY, JSON.stringify({ uid: u.id, exp: Date.now() + 1000 * 60 * 60 * 24 })); } catch (e) { }
+}
 function restoreSession() {
+  /* الجلسة بقت في sessionStorage بس — لو سفاري قفل التطبيق وفتحه من الأول مش هيلاقيها، فهيطلب PIN.
+     أي جلسة قديمة في localStorage بتتمسح. */
+  try { localStorage.removeItem(SKEY); } catch (e) { }
   try {
-    const s = JSON.parse(localStorage.getItem(SKEY) || 'null');
+    const s = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
     if (s && s.exp > Date.now()) { const u = DB.users.find(x => x.id === s.uid); if (u) { USER = u; return; } }
   } catch (e) { }
   USER = null;
 }
-function logout() { USER = null; localStorage.removeItem(SKEY); CUR = { name: 'home', params: {} }; render(); }
+function logout() {
+  USER = null;
+  try { sessionStorage.removeItem(SKEY); } catch (e) { }
+  try { localStorage.removeItem(SKEY); } catch (e) { }
+  hideLock(); CUR = { name: 'home', params: {} }; render();
+}
 const isOwner = () => !!USER && USER.role === 'owner';
 function logAct(action, detail) {
   DB.activity.unshift({ id: uid('a'), ts: new Date().toISOString(), userId: USER ? USER.id : null, userName: USER ? USER.name : '—', action, detail: detail || '' });
@@ -549,6 +562,79 @@ function setupScreen() {
     '<button class="save" data-act="doSetup">' + ic('lock', 17) + ' ابدأ</button></div>' +
     '<div class="switchline">الـ PIN بيتخزن مشفّر على الجهاز — مفيش رقم افتراضي في الكود.</div></div></div>';
 }
+/* ---------- auto lock (visibility) ---------- */
+let pickerOpen = false, pickerTimer = null, pendingLock = false;
+const LOCK = { on: false, digits: '', err: '' };
+function setPicker(v) {
+  pickerOpen = !!v;
+  if (pickerTimer) { clearTimeout(pickerTimer); pickerTimer = null; }
+  if (pickerOpen) pickerTimer = setTimeout(function () { pickerOpen = false; pickerTimer = null; }, 120000);
+}
+function lockPadHtml(u) {
+  let pad = '';
+  for (let n = 1; n <= 9; n++) pad += '<button class="pin-key" data-act="lockDigit" data-d="' + n + '">' + fmt(n) + '</button>';
+  pad += '<button class="pin-key fn" data-act="lockBack">' + ic('chv', 18) + '</button>';
+  pad += '<button class="pin-key" data-act="lockDigit" data-d="0">٠</button>';
+  pad += '<button class="pin-key fn" data-act="lockDel">مسح</button>';
+  let dots = '';
+  for (let i = 0; i < 4; i++) dots += '<i class="' + (i < LOCK.digits.length ? 'on' : '') + '"></i>';
+  return '<div class="lockwrap" id="lockWrap"><div class="pin-wrap">' +
+    '<div class="pin-ava">' + esc(initialOf(u.name)) + '</div>' +
+    '<div class="pin-name">' + esc(u.name) + '</div>' +
+    '<div class="pin-sub">التطبيق اتقفل — اكتب الـ PIN</div>' +
+    '<div class="pin-dots">' + dots + '</div>' +
+    '<div class="pin-err">' + esc(LOCK.err || '') + '</div>' +
+    '<div class="pin-pad">' + pad + '</div></div></div>';
+}
+function paintLock() {
+  const old = document.getElementById('lockWrap');
+  if (!old || !USER) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = lockPadHtml(USER);
+  old.parentNode.replaceChild(tmp.firstChild, old);
+}
+function lockApp() {
+  if (!USER || LOCK.on) return;
+  if (pickerOpen) { pendingLock = true; return; }
+  LOCK.on = true; LOCK.digits = ''; LOCK.err = '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = lockPadHtml(USER);
+  document.body.appendChild(tmp.firstChild);
+}
+function hideLock() {
+  const el = document.getElementById('lockWrap');
+  if (el) el.remove();
+  LOCK.on = false; LOCK.digits = ''; LOCK.err = '';
+}
+async function lockType(d) {
+  if (!USER || LOCK.digits.length >= 4) return;
+  LOCK.digits += String(d);
+  LOCK.err = '';
+  if (LOCK.digits.length === 4) {
+    const ok = await verifyPin(USER, LOCK.digits);
+    if (ok) { hideLock(); return; }
+    LOCK.digits = '';
+    LOCK.err = 'PIN غلط — جرّب تاني';
+  }
+  paintLock();
+}
+function bindLockWatchers() {
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      if (pickerOpen) pendingLock = true;
+      else lockApp();
+    } else if (pickerOpen) {
+      setTimeout(function () {
+        if (pickerOpen) {
+          setPicker(false);
+          if (pendingLock) { pendingLock = false; lockApp(); }
+        }
+      }, 1500);
+    }
+  });
+  window.addEventListener('pagehide', function () { if (!pickerOpen) lockApp(); });
+}
+
 function setPinScreen() {
   const u = DB.users.find(x => x.id === AUTH.userId);
   return '<div class="gate">' + brandPanel() +
@@ -1293,6 +1379,7 @@ async function bkShare() {
   } catch (e) { }
 }
 async function onBackupPicked(ev) {
+  setPicker(false);
   var f = ev.target.files && ev.target.files[0];
   if (!f) return;
   var msg = $('#bkMsg'), txt = '';
@@ -1334,6 +1421,7 @@ function gateBgSheet() {
   if (el2) el2.addEventListener('change', onGatePhotoPicked);
 }
 async function onGatePhotoPicked(ev) {
+  setPicker(false);
   var f = ev.target.files && ev.target.files[0];
   if (!f) return;
   var blob = await compressImage(f);
@@ -1462,16 +1550,19 @@ const ACT = {
     go('home', {}, true); render();
   },
   gateBg: function () { gateBgSheet(); },
-  pickGatePhoto: function () { var el = document.getElementById('gateInput'); if (el) el.click(); },
-  gateCam: function () { var el = document.getElementById('gateCamInput'); if (el) el.click(); },
+  pickGatePhoto: function () { setPicker(true); var el = document.getElementById('gateInput'); if (el) el.click(); },
+  gateCam: function () { setPicker(true); var el = document.getElementById('gateCamInput'); if (el) el.click(); },
+  lockDigit: el => { lockType(el.getAttribute('data-d')); },
+  lockBack: () => { LOCK.digits = LOCK.digits.slice(0, -1); LOCK.err = ''; paintLock(); },
+  lockDel: () => { LOCK.digits = ''; LOCK.err = ''; paintLock(); },
   resetGatePhoto: async function () { await delPhoto('gate-bg'); document.documentElement.style.removeProperty('--gate-photo'); closeSheet(); toast('رجعت الصورة الأصلية'); render(); },
   closeSheet: () => closeSheet(),
   logout: () => { if (confirm('تسجيل الخروج؟')) logout(); },
   setDir: el => { EF.direction = el.getAttribute('data-dir'); refreshForm(); },
   setLevel: el => { EF.level = el.getAttribute('data-level'); EF.instTouched = false; refreshForm(); },
   pickPhoto: () => { const i = $('#photoInput'); if (i) i.click(); },
-  photoCam: el => { const i = document.getElementById('phCam_' + el.getAttribute('data-ctx')); if (i) i.click(); },
-  photoLib: el => { const i = document.getElementById('phLib_' + el.getAttribute('data-ctx')); if (i) i.click(); },
+  photoCam: el => { setPicker(true); const i = document.getElementById('phCam_' + el.getAttribute('data-ctx')); if (i) i.click(); },
+  photoLib: el => { setPicker(true); const i = document.getElementById('phLib_' + el.getAttribute('data-ctx')); if (i) i.click(); },
   delPhoto: el => {
     const ctx = el.getAttribute('data-ctx'), i = parseInt(el.getAttribute('data-i'), 10);
     const items = PH[ctx] || [];
@@ -1579,7 +1670,7 @@ const ACT = {
   backup: () => backupSheet(),
   bkDownload: () => bkDownload(),
   bkShare: () => bkShare(),
-  bkImportPick: () => { const el = $('#bkFile'); if (el) el.click(); },
+  bkImportPick: () => { setPicker(true); const el = $('#bkFile'); if (el) el.click(); },
   addUser: () => addUserSheet(),
   createUserBtn: async () => {
     const name = $('#nuName').value.trim(), un = $('#nuUser').value.trim(), pw = $('#nuPass').value;
@@ -1663,6 +1754,8 @@ function boot() {
   applyGateBg();
   CUR = readHash();
   render();
+  bindLockWatchers();
+  if (USER) lockApp();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { }); });
   }

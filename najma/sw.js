@@ -3,7 +3,7 @@
    على نفس الدومين، الكاشين ميخبطوش في بعض وميتمسحوش لبعض. */
 const SCOPE_PATH = new URL('./', self.location).pathname.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 const PREFIX = 'najma_' + SCOPE_PATH + '_';
-const CACHE = PREFIX + 'v9';
+const CACHE = PREFIX + 'v10';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './fonts/cairo.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './icons/favicon-64.png', './photos/gate.jpg'];
 self.addEventListener('install', e => {
