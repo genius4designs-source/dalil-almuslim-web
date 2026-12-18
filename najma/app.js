@@ -442,7 +442,7 @@ function appbar(title) {
 
 /* ---------- router ---------- */
 let CUR = { name: 'home', params: {} };
-const ROUTE_NAMES = ['home', 'buy', 'sell', 'transfer', 'cashbox', 'report', 'dues', 'statement', 'market', 'crop', 'settings', 'users', 'userform', 'activity', 'branches'];
+const ROUTE_NAMES = ['home', 'buy', 'sell', 'transfer', 'cashbox', 'report', 'dues', 'statement', 'market', 'crop', 'settings', 'users', 'userform', 'activity', 'branches', 'entry', 'inst'];
 function go(name, params, replace) {
   params = params || {};
   CUR = { name, params };
@@ -471,7 +471,8 @@ function render() {
     bindAuthInputs();
     return;
   }
-  if (CUR.name !== 'settings' && CUR.name !== 'home' && CUR.name !== 'users' && CUR.name !== 'userform' && CUR.name !== 'activity' && CUR.name !== 'branches' && CUR.name !== 'crop' && !can(CUR.name)) {
+  const NO_PERM_SCREENS = ['settings', 'home', 'users', 'userform', 'activity', 'branches', 'crop', 'entry', 'inst'];
+  if (NO_PERM_SCREENS.indexOf(CUR.name) < 0 && !can(CUR.name)) {
     CUR = { name: 'home', params: {} };
   }
   root.innerHTML = appbar(viewTitle(CUR.name)) + '<main>' + viewFor(CUR.name) + '</main>' + shellTabs(CUR.name);
@@ -480,7 +481,7 @@ function render() {
   afterRender();
 }
 function viewTitle(n) {
-  return { home: 'الرئيسية', buy: 'قيد مشتريات', sell: 'قيد مبيعات', transfer: 'قيد تحويل', cashbox: 'الصندوق', report: 'تقرير الشهر', dues: 'المستحقات', statement: 'كشف حساب', settings: 'الإعدادات', users: 'المستخدمين', userform: 'صلاحيات المستخدم', activity: 'سجل النشاط', branches: 'الفروع', market: 'عدّاد السوق', crop: 'تقرير محصول' }[n] || 'نظام الحسابات';
+  return { home: 'الرئيسية', buy: 'قيد مشتريات', sell: 'قيد مبيعات', transfer: 'قيد تحويل', cashbox: 'الصندوق', report: 'تقرير الشهر', dues: 'المستحقات', statement: 'كشف حساب', entry: 'تفاصيل القيد', inst: 'تفاصيل القسط', settings: 'الإعدادات', users: 'المستخدمين', userform: 'صلاحيات المستخدم', activity: 'سجل النشاط', branches: 'الفروع', market: 'عدّاد السوق', crop: 'تقرير محصول' }[n] || 'نظام الحسابات';
 }
 function viewFor(n) {
   switch (n) {
@@ -492,6 +493,8 @@ function viewFor(n) {
     case 'report': return reportView();
     case 'dues': return duesView();
     case 'statement': return statementView(CUR.params.id);
+    case 'entry': return entryDetailView(CUR.params.id);
+    case 'inst': return instDetailView(CUR.params.id);
     case 'market': return marketView();
     case 'crop': return cropView(CUR.params.id);
     case 'settings': return settingsView();
@@ -503,7 +506,7 @@ function viewFor(n) {
   }
 }
 function afterRender() {
-  if (CUR.name === 'statement' || CUR.name === 'cashbox' || CUR.name === 'crop') loadPhotosInto('[data-photo]');
+  if (CUR.name === 'statement' || CUR.name === 'cashbox' || CUR.name === 'crop' || CUR.name === 'entry' || CUR.name === 'inst') loadPhotosInto('[data-photo]');
   if (CUR.name === 'buy' || CUR.name === 'sell' || CUR.name === 'transfer') {
     bindFormInputs();
     loadPhotosInto('[data-photo]');
@@ -768,9 +771,12 @@ const KIND_META = {
   transfer: { title: 'قيد تحويل جديد', icon: 'swap', cls: 'trn', party: 'account', partyLabel: 'الذمة', desc: 'تحويل من / إلى' }
 };
 const LEVELS = [['retail', 'قطاعي'], ['wholesale', 'جملة'], ['installment', 'تقسيط']];
+const PAY_METHODS = [['cash', 'نقدي'], ['bank', 'تحويل بنكي'], ['wallet', 'محفظة إلكترونية'], ['cheque', 'شيك'], ['credit', 'آجل']];
+function payLabel(v) { const m = PAY_METHODS.filter(p => p[0] === v)[0]; return m ? m[1] : '—'; }
+function kindLabel(k) { return k === 'purchase' ? 'مشتريات' : k === 'sale' ? 'مبيعات' : 'تحويل'; }
 function newEF(kind) {
   const ab = allowedBranches();
-  return { kind: kind, date: localISO(), currency: 'EGP', rate: 1, desc: '', amount: '', partyId: '', direction: 'in', level: 'retail', deposit: '', months: '', installment: '', instTouched: false, branchId: ab[0] || DB.settings.branches[0].id };
+  return { kind: kind, date: localISO(), currency: 'EGP', rate: 1, desc: '', amount: '', partyId: '', direction: 'in', level: 'retail', pay: 'cash', deposit: '', months: '', installment: '', instTouched: false, branchId: ab[0] || DB.settings.branches[0].id };
 }
 function partiesFor(kind) { const want = KIND_META[kind].party; return DB.parties.filter(p => p.kind === want); }
 function partyOptions(kind, selected) {
@@ -814,6 +820,9 @@ function entryFormHtml(kind) {
   }
   h += '<div class="field"><label>البيان</label><input class="inp" type="text" id="fDesc" value="' + esc(EF.desc) + '" placeholder="' + meta.desc + '"></div>';
   h += '<div class="field"><label>المبلغ</label><div class="inp money"><input type="text" inputmode="decimal" id="fAmount" value="' + esc(EF.amount) + '" placeholder="0"><span class="cur">' + SYM[EF.currency] + '</span></div></div>';
+  h += '<div class="field"><label>طريقة الدفع</label><select class="inp" id="fPay">' +
+    PAY_METHODS.map(p => '<option value="' + p[0] + '"' + (p[0] === EF.pay ? ' selected' : '') + '>' + p[1] + '</option>').join('') +
+    '</select></div>';
   h += '<div class="field"><label>' + meta.partyLabel + '</label><select class="inp" id="fParty">' + partyOptions(kind, EF.partyId) + '</select>' +
     '<div class="chips"><button class="chipbtn" data-act="newParty">' + ic('plus', 13) + ' إنشاء ذمة جديدة</button><span class="hint">أو اختار من القايمة</span></div></div>';
   if (kind === 'sale') {
@@ -855,6 +864,7 @@ function bindFormInputs() {
     refreshForm();
   });
   const pt = $('#fParty'); if (pt) pt.addEventListener('change', e => EF.partyId = e.target.value);
+  const pay = $('#fPay'); if (pay) pay.addEventListener('change', e => EF.pay = e.target.value);
   bindPhotoArea('entry');
   recalcInst();
 }
@@ -876,14 +886,15 @@ function lastEntriesCard(kind) {
   const list = visibleEntries().filter(e => e.kind === kind).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
   let h = '<div class="card"><div class="card-h"><span>آخر القيود</span><span class="hint">مرتبة بالأحدث</span></div>';
   if (!list.length) { h += '<div class="empty">مفيش قيود لسه<br>أول قيد هيتسجل هنا</div></div>'; return h; }
-  h += '<table><thead><tr><th style="width:46px">التاريخ</th><th>البيان</th>' + (seeParties() ? '<th style="width:70px">الذمة</th>' : '') + (seeNumbers() ? '<th style="width:58px">المبلغ</th>' : '') + '<th style="width:22px"></th></tr></thead><tbody>';
+  h += '<table><thead><tr><th style="width:46px">التاريخ</th><th>البيان</th>' + (seeParties() ? '<th style="width:70px">الذمة</th>' : '') + (seeNumbers() ? '<th style="width:58px">المبلغ</th>' : '') + '<th style="width:22px"></th><th style="width:18px"></th></tr></thead><tbody>';
   list.forEach(e => {
     h += '<tr class="tap" data-act="openEntry" data-id="' + e.id + '">' +
       '<td>' + esc((e.date || '').slice(5).replace('-', '/')) + '</td>' +
       '<td>' + esc(e.desc || '—') + (e.status === 'pending' ? ' <span class="bdg soon">مراجعة</span>' : '') + '</td>' +
       (seeParties() ? '<td style="color:var(--muted)">' + esc(partyName(e.partyId)) + '</td>' : '') +
       (seeNumbers() ? '<td class="num">' + fmt(e.amount) + (e.currency !== 'EGP' ? ' ' + SYM[e.currency] : '') + '</td>' : '') +
-      '<td>' + (e.photoId ? '<span class="ok">' + ic('check', 11) + '</span>' : '') + '</td></tr>';
+      '<td>' + (entryPhotoIds(e).length ? '<span class="ok">' + ic('check', 11) + '</span>' : '') + '</td>' +
+      '<td class="tapchev">' + ic('chv', 15) + '</td></tr>';
   });
   h += '</tbody></table><div class="hint" style="margin-top:10px">دوس على أي قيد تشوف تفاصيله وصورته</div></div>';
   return h;
@@ -924,10 +935,11 @@ function cashboxView() {
   else {
     rows.forEach(r => {
       const isIn = r.dir === 'in';
-      h += '<div class="srow"><div style="flex:1;min-width:0"><div class="rt">' + esc(r.label) + '</div>' +
+      h += '<button class="srow tap" data-act="openEntry" data-id="' + r.id + '"><div style="flex:1;min-width:0"><div class="rt">' + esc(r.label) + '</div>' +
         '<div class="rd">' + dfmt(r.date) + ' · مصدر: ' + r.src + '</div></div>' +
         '<div class="rs"><span class="bdg ' + (isIn ? 'in' : 'out') + '">' + (isIn ? 'وارد' : 'منصرف') + '</span>' +
-        '<div class="ra" dir="ltr" style="color:' + (isIn ? 'var(--pos)' : 'var(--neg)') + '">' + (isIn ? '+' : '−') + fmt(r.amt) + '</div></div></div>';
+        '<div class="ra" dir="ltr" style="color:' + (isIn ? 'var(--pos)' : 'var(--neg)') + '">' + (isIn ? '+' : '−') + fmt(r.amt) + '</div>' +
+        '<span class="tapchev">' + ic('chv', 16) + '</span></div></button>';
     });
   }
   h += '<div class="hint" style="margin-top:10px">الحركة بتتكوّن لوحدها من القيود — مش بتتكتب بإيد</div></div>';
@@ -1049,10 +1061,10 @@ function statementView(partyId) {
       (e.installments || []).forEach(i => {
         const paid = !!i.paidAt;
         const late = !paid && i.due < localISO();
-        h += '<div class="srow"><div style="flex:1"><div class="rt">قسط ' + dfmt(i.due) + '</div>' +
+        h += '<div class="srow tap" data-act="openInst" data-id="' + e.id + '" data-inst="' + i.id + '"><div style="flex:1"><div class="rt">قسط ' + dfmt(i.due) + '</div>' +
           '<div class="rd">' + (paid ? 'اتسدد ' + dfmt(String(i.paidAt).slice(0, 10)) + (i.paidBy ? ' · ' + esc(i.paidBy) : '') : (late ? 'متأخر ' + fmt(daysBetween(i.due, localISO())) + ' يوم' : 'لسه')) + '</div></div>' +
           '<div class="rs">' + (paid ? '<span class="bdg paid">مدفوع</span>' : '<span class="bdg ' + (late ? 'due' : 'soon') + '">مستحق</span>') +
-          '<div class="ra">' + fmt(i.amount) + '</div>' +
+          '<div class="ra">' + fmt(i.amount) + '</div><span class="tapchev">' + ic('chv', 16) + '</span>' +
           (!paid && canAdd() ? '<button class="fchip" data-act="payInst" data-id="' + e.id + '" data-inst="' + i.id + '">سداد</button>' : '') + '</div></div>';
       });
     });
@@ -1151,11 +1163,11 @@ function activityView() {
   let h = '<div class="page-title"><h1>سجل النشاط</h1><span class="chip">' + fmt(DB.activity.length) + ' حركة</span></div>';
   if (!DB.activity.length) return h + '<div class="card"><div class="empty">لسه مفيش حركة</div></div>';
   h += '<div class="card">';
-  DB.activity.slice(0, 200).forEach(a => {
-    h += '<div class="srow"><div style="flex:1;min-width:0"><div class="rt">' + esc(a.action) + '</div>' +
+  DB.activity.slice(0, 200).forEach((a, idx) => {
+    h += '<div class="srow tap" data-act="openActivity" data-i="' + idx + '"><div style="flex:1;min-width:0"><div class="rt">' + esc(a.action) + '</div>' +
       '<div class="rd">' + esc(a.detail || '') + '</div></div>' +
       '<div class="rs" style="flex-direction:column;align-items:flex-end;gap:2px"><span class="bdg paid">' + esc(a.userName) + '</span>' +
-      '<span class="hint">' + tfmt(a.ts) + '</span></div></div>';
+      '<span class="hint">' + tfmt(a.ts) + '</span></div><span class="tapchev">' + ic('chv', 16) + '</span></div>';
   });
   h += '</div>';
   return h;
@@ -1213,7 +1225,7 @@ async function saveEntry() {
   const e = {
     id: uid('e'), kind: EF.kind, date: EF.date, desc: String(EF.desc).trim(), amount: num(EF.amount),
     currency: EF.currency, rate: EF.currency === 'EGP' ? 1 : num(EF.rate), partyId: EF.partyId,
-    branchId: EF.branchId, photoId: photoIds[0] || null, photoIds: photoIds, level: EF.kind === 'sale' ? EF.level : null,
+    branchId: EF.branchId, photoId: photoIds[0] || null, photoIds: photoIds, pay: EF.pay || 'cash', level: EF.kind === 'sale' ? EF.level : null,
     direction: EF.kind === 'transfer' ? EF.direction : null,
     deposit: isInst ? num(EF.deposit) : 0, months: isInst ? Math.round(num(EF.months)) : 0,
     installment: isInst ? num(EF.installment) : 0, installments: inst,
@@ -1231,34 +1243,90 @@ async function saveEntry() {
   toast(e.status === 'pending' ? 'اتسجل — مستني موافقة المسؤول' : 'تم حفظ القيد');
   render();
 }
-function openEntrySheet(id) {
+function entryRows(e) {
+  const rows = [];
+  rows.push(['التاريخ', dfmt(e.date)]);
+  rows.push(['النوع', kindLabel(e.kind)]);
+  rows.push(['الجهة / الذمة', partyName(e.partyId)]);
+  rows.push(['المبلغ', money(e.amount, e.currency)]);
+  if (e.currency !== 'EGP') rows.push(['بالجنيه', egp(eEgp(e)) + ' — سعر التحويل ' + fmt(e.rate)]);
+  rows.push(['طريقة الدفع', payLabel(e.pay)]);
+  rows.push(['البيان', e.desc || '—']);
+  rows.push(['الفرع', branchName(e.branchId)]);
+  if (e.kind === 'transfer') rows.push(['الاتجاه', e.direction === 'in' ? 'وارد' : 'صادر']);
+  if (e.level) rows.push(['سعر البيع', e.level === 'retail' ? 'قطاعي' : e.level === 'wholesale' ? 'جملة' : 'تقسيط']);
+  if (e.level === 'installment') rows.push(['مقدم / شهور / قسط', fmt(e.deposit) + ' · ' + fmt(e.months) + ' · ' + fmt(e.installment)]);
+  rows.push(['سجّله', (e.createdBy || '—') + (e.createdAt ? ' — ' + tfmt(e.createdAt) : '')]);
+  if (e.approvedBy) rows.push(['اعتمده', e.approvedBy + (e.approvedAt ? ' — ' + tfmt(e.approvedAt) : '')]);
+  return rows;
+}
+function instRows(e, i) {
+  const paid = !!i.paidAt, late = !paid && i.due < localISO();
+  const rows = [];
+  rows.push(['تاريخ الاستحقاق', dfmt(i.due)]);
+  rows.push(['الحالة', paid ? 'مدفوع' : (late ? 'متأخر ' + fmt(daysBetween(i.due, localISO())) + ' يوم' : 'مستحق')]);
+  rows.push(['المبلغ', money(i.amount, e.currency)]);
+  if (e.currency !== 'EGP') rows.push(['بالجنيه', egp(num(i.amount) * (num(e.rate) || 1))]);
+  rows.push(['العميل / الذمة', partyName(e.partyId)]);
+  rows.push(['البيان', e.desc || '—']);
+  rows.push(['الفرع', branchName(e.branchId)]);
+  rows.push(['سجّله', (e.createdBy || '—') + (e.createdAt ? ' — ' + tfmt(e.createdAt) : '')]);
+  if (paid) rows.push(['اتسدد في', dfmt(String(i.paidAt).slice(0, 10)) + (i.paidBy ? ' — ' + i.paidBy : '')]);
+  return rows;
+}
+function detailRow(r) { return '<div class="drow"><span class="dk">' + esc(r[0]) + '</span><span class="dv">' + esc(r[1]) + '</span></div>'; }
+function photoCards(pids) {
+  if (!pids.length) return '<div class="card"><div class="empty">مفيش صور على العملية دي</div></div>';
+  return '<div class="card"><div class="card-h"><span>الصور</span><span class="hint">' + fmt(pids.length) + ' صورة — دوس على الصورة تشوفها بالحجم الكامل</span></div><div class="pgrid">' +
+    pids.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="صورة ' + (i + 1) + '"></div>').join('') + '</div></div>';
+}
+function missingCard(msg) {
+  return '<div class="page-title"><h1>تفاصيل</h1></div><div class="card"><div class="empty">' + esc(msg) + '</div>' +
+    '<button class="ghost" style="margin-top:12px" data-act="go" data-screen="home">رجوع للرئيسية</button></div>';
+}
+function entryDetailView(id) {
   const e = DB.entries.find(x => x.id === id);
-  if (!e) return;
-  const isIn = e.kind === 'transfer' ? e.direction === 'in' : e.kind === 'sale';
-  let h = '<h3>' + esc(e.desc || 'قيد') + '</h3><div class="sh-sub">' + dfmt(e.date) + ' · ' +
-    (e.kind === 'purchase' ? 'مشتريات' : e.kind === 'sale' ? 'مبيعات' : 'تحويل') +
-    (e.status === 'pending' ? ' · <span class="bdg soon">في انتظار الموافقة</span>' : '') + '</div>';
-  h += '<div class="card" style="margin-bottom:12px"><div class="rowline" style="margin-bottom:8px"><span class="hint">المبلغ</span><b style="font-size:18px;color:var(--gold-2)">' + money(e.amount, e.currency) + '</b></div>' +
-    (e.currency !== 'EGP' ? '<div class="rowline" style="margin-bottom:8px"><span class="hint">بالجنيه</span><b>' + egp(eEgp(e)) + '</b></div>' : '') +
-    '<div class="rowline" style="margin-bottom:8px"><span class="hint">الذمة</span><b>' + esc(partyName(e.partyId)) + '</b></div>' +
-    '<div class="rowline" style="margin-bottom:8px"><span class="hint">الفرع</span><b>' + esc(branchName(e.branchId)) + '</b></div>' +
-    (e.kind === 'transfer' ? '<div class="rowline" style="margin-bottom:8px"><span class="hint">الاتجاه</span><b>' + (e.direction === 'in' ? 'وارد' : 'صادر') + '</b></div>' : '') +
-    (e.level ? '<div class="rowline" style="margin-bottom:8px"><span class="hint">سعر البيع</span><b>' + (e.level === 'retail' ? 'قطاعي' : e.level === 'wholesale' ? 'جملة' : 'تقسيط') + '</b></div>' : '') +
-    (e.level === 'installment' ? '<div class="rowline"><span class="hint">مقدم / شهور / قسط</span><b>' + fmt(e.deposit) + ' · ' + fmt(e.months) + ' · ' + fmt(e.installment) + '</b></div>' : '') +
-    '<div class="rowline" style="margin-top:8px"><span class="hint">سجّله</span><b>' + esc(e.createdBy || '—') + '</b></div></div>';
-  const pids = entryPhotoIds(e);
-  if (pids.length) {
-    h += '<div class="card"><div class="card-h"><span>صور القيد</span><span class="hint">' + fmt(pids.length) + ' صورة — دوس على الصورة تشوفها بالحجم الكامل</span></div><div class="pgrid">' +
-      pids.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="صورة ' + (i + 1) + '"></div>').join('') + '</div></div>';
-  }
+  if (!e) return missingCard('القيد مش موجود — يمكن اتحذف');
+  let h = '<div class="page-title"><h1>تفاصيل القيد</h1><span class="chip">' + kindLabel(e.kind) + '</span></div>';
+  h += '<div class="card"><div class="card-h"><span>' + esc(e.desc || 'قيد') + '</span>' +
+    (e.status === 'pending' ? '<span class="bdg soon">في انتظار الموافقة</span>' : '<span class="bdg paid">معتمد</span>') + '</div>';
+  entryRows(e).forEach(r => { h += detailRow(r); });
+  h += '</div>';
+  h += photoCards(entryPhotoIds(e));
+  h += docButtons();
   if (e.status === 'pending' && canApprove()) {
     h += '<div class="grid2" style="margin-bottom:10px"><button class="ghost" data-act="rejectEntry" data-id="' + e.id + '">رفض</button>' +
       '<button class="save" style="margin:0" data-act="approveEntry" data-id="' + e.id + '">موافقة</button></div>';
   }
+  if (e.level === 'installment' && (e.installments || []).length) {
+    h += '<div class="card"><div class="card-h"><span>أقساط القيد</span><span class="hint">دوس على أي قسط تفتح تفاصيله</span></div>';
+    e.installments.forEach(i => {
+      const paid = !!i.paidAt, late = !paid && i.due < localISO();
+      h += '<div class="srow tap" data-act="openInst" data-id="' + e.id + '" data-inst="' + i.id + '">' +
+        '<div style="flex:1"><div class="rt">قسط ' + dfmt(i.due) + '</div><div class="rd">' + (paid ? 'اتسدد ' + dfmt(String(i.paidAt).slice(0, 10)) : (late ? 'متأخر ' + fmt(daysBetween(i.due, localISO())) + ' يوم' : 'لسه مستحق')) + '</div></div>' +
+        '<div class="rs"><span class="bdg ' + (paid ? 'paid' : late ? 'due' : 'soon') + '">' + (paid ? 'مدفوع' : 'مستحق') + '</span><div class="ra">' + fmt(i.amount) + '</div><span class="tapchev">' + ic('chv', 16) + '</span></div></div>';
+    });
+    h += '</div>';
+  }
   if (canApprove()) h += '<button class="ghost danger" data-act="delEntry" data-id="' + e.id + '">' + ic('trash', 16) + ' حذف القيد</button>';
-  h += '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إغلاق</button>';
-  openSheet(h);
-  loadPhotosInto('[data-photo]');
+  h += '<button class="ghost" style="margin-top:10px" data-act="backFromDetail">رجوع</button>';
+  return h;
+}
+function instDetailView(combo) {
+  const parts = String(combo || '').split('|');
+  const e = DB.entries.find(x => x.id === parts[0]);
+  const i = e ? (e.installments || []).find(x => x.id === parts[1]) : null;
+  if (!e || !i) return missingCard('القسط مش موجود — يمكن القيد اتحذف');
+  const paid = !!i.paidAt;
+  let h = '<div class="page-title"><h1>تفاصيل القسط</h1><span class="chip">' + (paid ? 'مدفوع' : 'مستحق') + '</span></div>';
+  h += '<div class="card"><div class="card-h"><span>قسط ' + dfmt(i.due) + '</span><span class="hint">' + esc(partyName(e.partyId)) + '</span></div>';
+  instRows(e, i).forEach(r => { h += detailRow(r); });
+  h += '</div>';
+  h += photoCards(entryPhotoIds(e));
+  h += docButtons();
+  if (!paid && canAdd()) h += '<button class="save" data-act="payInst" data-id="' + e.id + '" data-inst="' + i.id + '">تسجيل سداد القسط</button>';
+  h += '<button class="ghost" style="margin-top:10px" data-act="backFromDetail">رجوع</button>';
+  return h;
 }
 
 /* ---------- sheets ---------- */
@@ -1587,7 +1655,33 @@ const ACT = {
     DB.parties.push(p); saveDB(); logAct('ذمة جديدة', v);
     EF.partyId = p.id; closeSheet(); refreshForm(); toast('اتضافت الذمة');
   },
-  openEntry: el => openEntrySheet(el.getAttribute('data-id')),
+  openEntry: el => go('entry', { id: el.getAttribute('data-id') }),
+  openInst: el => go('inst', { id: el.getAttribute('data-id') + '|' + el.getAttribute('data-inst') }),
+  backFromDetail: () => {
+    if (history.length > 1) history.back();
+    else go('home');
+  },
+  openActivity: el => {
+    const a = DB.activity[parseInt(el.getAttribute('data-i'), 10)];
+    if (!a) return;
+    openSheet('<h3>' + esc(a.action) + '</h3><div class="sh-sub">' + esc(a.userName) + ' · ' + tfmt(a.ts) + '</div>' +
+      '<div class="card"><div class="rowline"><span class="hint">التفاصيل</span><b style="text-align:left;max-width:65%">' + esc(a.detail || '—') + '</b></div>' +
+      '<div class="rowline"><span class="hint">الوقت</span><b>' + tfmt(a.ts) + '</b></div></div>' +
+      '<button class="ghost" data-act="closeSheet">إغلاق</button>');
+  },
+  openPrice: el => {
+    const p = (DB.market.prices || []).filter(x => x.id === el.getAttribute('data-id'))[0];
+    if (!p) return;
+    openSheet('<h3>سعر ' + cropName(p.crop) + ' — ' + mktName(p.market) + '</h3><div class="sh-sub">' + dfmt(p.date) + '</div>' +
+      '<div class="card"><div class="rowline"><span class="hint">السعر</span><b style="color:var(--gold-2)">' + fmt(p.price) + ' ج.م/كجم</b></div>' +
+      '<div class="rowline"><span class="hint">المحصول</span><b>' + cropName(p.crop) + '</b></div>' +
+      '<div class="rowline"><span class="hint">السوق</span><b>' + mktName(p.market) + '</b></div>' +
+      '<div class="rowline"><span class="hint">تاريخ النشرة</span><b>' + dfmt(p.date) + '</b></div>' +
+      '<div class="rowline"><span class="hint">سجّله</span><b>' + esc(p.updatedBy || '—') + (p.updatedAt ? ' — ' + tfmt(p.updatedAt) : '') + '</b></div></div>' +
+      ((p.photoIds && p.photoIds.length) ? '<div class="pgrid">' + p.photoIds.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="نشرة ' + (i + 1) + '"></div>').join('') + '</div>' : '') +
+      '<button class="ghost" data-act="closeSheet">إغلاق</button>');
+    loadPhotosInto('[data-photo]');
+  },
   approveEntry: el => {
     const e = DB.entries.find(x => x.id === el.getAttribute('data-id'));
     if (!e) return;
@@ -1886,7 +1980,7 @@ function cropView(crop) {
   else {
     const max = Math.max.apply(null, list.map(p => num(p.price))) || 1;
     list.slice(0, 14).forEach(p => {
-      h += '<div class="bar-row"><div class="bar-top"><span>' + mktName(p.market) + ' · ' + dfmt(p.date) + '</span><span>' + fmt(p.price) + '</span></div>' +
+      h += '<div class="bar-row tap" data-act="openPrice" data-id="' + p.id + '"><div class="bar-top"><span>' + mktName(p.market) + ' · ' + dfmt(p.date) + '</span><span>' + fmt(p.price) + ' ' + ic('chv', 13) + '</span></div>' +
         '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(3, Math.round(num(p.price) / max * 100)) + '%;background:linear-gradient(90deg,var(--tr),var(--gold-2))"></div></div>' +
         ((p.photoIds && p.photoIds.length) ? '<div class="pgrid" style="margin-top:8px">' + p.photoIds.map((id, i) => '<div class="pcell"><img class="pthumb" data-photo="' + id + '" data-act="viewPhoto" alt="نشرة ' + (i + 1) + '"></div>').join('') + '</div>' : '') +
         '</div>';
@@ -1915,6 +2009,18 @@ refreshKwd(false).then(function (ok) { if (ok && CUR.name === 'home' && USER) re
 
 /* ---------- reports: print / pdf / share ---------- */
 function docForScreen() {
+  if (CUR.name === 'entry') {
+    const e = DB.entries.find(x => x.id === CUR.params.id);
+    if (!e) return null;
+    return { title: 'قيد ' + kindLabel(e.kind), subtitle: (e.desc || '—') + ' · ' + dfmt(e.date), rows: entryRows(e), filename: 'قيد-' + kindLabel(e.kind) + '-' + e.date };
+  }
+  if (CUR.name === 'inst') {
+    const parts = String(CUR.params.id || '').split('|');
+    const e = DB.entries.find(x => x.id === parts[0]);
+    const i = e ? (e.installments || []).find(x => x.id === parts[1]) : null;
+    if (!e || !i) return null;
+    return { title: 'قسط ' + dfmt(i.due), subtitle: partyName(e.partyId) + ' — ' + (e.desc || '—'), rows: instRows(e, i), filename: 'قسط-' + i.due };
+  }
   if (CUR.name === 'report') {
     const ym = RPT.ym || localISO().slice(0, 7), t = monthTotals(ym);
     const rows = [['مبيعات', egp(t.sell)], ['مشتريات', egp(t.buy)], ['تحويلات وارد', egp(t.tin)], ['تحويلات صادر', egp(t.tout)]];

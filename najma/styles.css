@@ -289,3 +289,13 @@ html[data-theme="light"] .gate-brand{background-image:linear-gradient(180deg,rgb
 
 /* auto-lock overlay */
 .lockwrap{position:fixed;inset:0;z-index:9997;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px 18px;overflow:auto}
+
+/* tappable rows + details screen */
+.srow.tap,.bar-row.tap{cursor:pointer;border-radius:12px;transition:background .15s}
+.srow.tap:active,.bar-row.tap:active{background:var(--surface2)}
+tr.tap:active{background:var(--surface2)}
+.tapchev{opacity:.5;flex:none;display:inline-flex;align-items:center;margin-inline-start:6px;color:var(--muted2)}
+.drow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:12px}
+.drow:last-child{border-bottom:none}
+.drow .dk{color:var(--muted2);flex:none}
+.drow .dv{font-weight:600;text-align:left;word-break:break-word}
