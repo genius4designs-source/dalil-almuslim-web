@@ -73,6 +73,10 @@ const IC = {
 const ic = (n, s, sw) => { s = s || 20; sw = sw || 1.7; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="' + (n === 'star' ? 'currentColor' : 'none') + '" stroke="' + (n === 'star' ? 'none' : 'currentColor') + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round">' + (IC[n] || '') + '</svg>'; };
 
 /* ---------- storage ---------- */
+/* ⚠️ أسماء التخزين دي متتغيرش أبدًا: 'najma.db.v1' و 'najma.session.v1' و 'najma.theme.v1'،
+   والصور في IndexedDB باسم 'najma-photos' ومخزن 'p'.
+   البيانات مربوطة بالأوريجن (genius4designs-source.github.io)، فأي نسخة جديدة على نفس الأوريجن —
+   حتى لو في ريبو أو مسار تاني — هتلاقي بيانات محمد صلاح زي ما هي. تغيير أي اسم = ضياع البيانات. */
 const DBKEY = 'najma.db.v1', SKEY = 'najma.session.v1';
 let DB = null, USER = null;
 const DEFAULT_RATES = {};
@@ -1144,13 +1148,106 @@ function ratesSheet() {
   openSheet(h);
 }
 function backupSheet() {
-  const json = JSON.stringify(DB);
-  openSheet('<h3>نسخة احتياطية</h3><div class="sh-sub">انسخ النص ده واحفظه في مكان آمن. الصور مش داخلة فيه.</div>' +
-    '<div class="field"><label>نسخة من البيانات</label><textarea class="inp" id="bkOut" style="height:110px;padding:10px 12px;line-height:1.6;font-size:11px" readonly>' + esc(json) + '</textarea></div>' +
-    '<button class="ghost" data-act="copyBackup">' + ic('copy', 15) + ' نسخ</button>' +
-    '<div class="field" style="margin-top:14px"><label>استرجاع نسخة</label><textarea class="inp" id="bkIn" style="height:90px;padding:10px 12px;line-height:1.6;font-size:11px" placeholder="الصق النسخة هنا"></textarea></div>' +
-    '<button class="save" data-act="restoreBackup">استرجاع</button>' +
-    '<button class="ghost" style="margin-top:10px" data-act="closeSheet">إغلاق</button>');
+  openSheet('<h3>نسخة احتياطية</h3><div class="sh-sub">ملف واحد فيه كل حاجة: القيود والذمم والصندوق وعدّاد السوق والصور.</div>' +
+    '<button class="save" data-act="bkDownload">' + ic('down', 17) + ' تنزيل نسخة كاملة</button>' +
+    '<button class="ghost" style="margin-top:10px" data-act="bkShare">' + ic('share', 16) + ' مشاركة النسخة (واتساب / الملفات)</button>' +
+    '<div class="sh-sub" style="margin-top:18px">استرجاع من ملف</div>' +
+    '<button class="ghost" data-act="bkImportPick">' + ic('up', 16) + ' اختيار ملف النسخة</button>' +
+    '<input type="file" id="bkFile" accept="application/json,.json" style="display:none">' +
+    '<div class="save-hint" id="bkMsg"></div>' +
+    '<button class="ghost" style="margin-top:16px" data-act="closeSheet">إغلاق</button>');
+  var el = document.getElementById('bkFile');
+  if (el) el.addEventListener('change', onBackupPicked);
+}
+function blobToDataURL(b) {
+  return new Promise(function (res) {
+    var r = new FileReader();
+    r.onload = function () { res(r.result); };
+    r.onerror = function () { res(null); };
+    r.readAsDataURL(b);
+  });
+}
+function allPhotoPairs() {
+  return openPhotos().then(function (db) {
+    return new Promise(function (res) {
+      var tx = db.transaction('p', 'readonly'), st = tx.objectStore('p');
+      var ks = st.getAllKeys(), vs = st.getAll();
+      tx.oncomplete = function () {
+        var out = [];
+        (ks.result || []).forEach(function (k, i) { out.push([k, (vs.result || [])[i]]); });
+        res(out);
+      };
+      tx.onerror = function () { res([]); };
+    });
+  }).catch(function () { return []; });
+}
+async function buildBackup() {
+  var photos = {};
+  var pairs = await allPhotoPairs();
+  for (var i = 0; i < pairs.length; i++) {
+    var k = pairs[i][0], v = pairs[i][1];
+    if (v) { var u = await blobToDataURL(v); if (u) photos[k] = u; }
+  }
+  return { app: 'najma-accounting', kind: 'full-backup', v: 1, at: new Date().toISOString(), db: DB, photos: photos };
+}
+function backupName() {
+  var d = new Date(), p = function (n) { return String(n).length < 2 ? '0' + n : '' + n; };
+  return 'najma-backup-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+}
+async function bkDownload() {
+  var msg = $('#bkMsg');
+  if (msg) { msg.textContent = 'بيتم تجهيز النسخة…'; msg.classList.remove('err'); }
+  try {
+    var b = await buildBackup();
+    var blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+    downloadBlob(blob, backupName());
+    logAct('نسخة احتياطية', 'تنزيل — ' + DB.entries.length + ' قيد');
+    closeSheet();
+    toast('النسخة اتنزلت — ' + DB.entries.length + ' قيد و' + Object.keys(b.photos).length + ' صورة');
+  } catch (e) {
+    if (msg) { msg.textContent = 'حصلت مشكلة في تجهيز النسخة'; msg.classList.add('err'); }
+  }
+}
+async function bkShare() {
+  try {
+    var b = await buildBackup();
+    var file = new File([JSON.stringify(b)], backupName(), { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'نسخة احتياطية — حسابات النجمة' });
+      closeSheet(); toast('اتفتحت قائمة المشاركة');
+    } else {
+      downloadBlob(file, backupName());
+      closeSheet(); toast('المشاركة مش متاحة هنا — النسخة اتنزلت على الجهاز');
+    }
+  } catch (e) { }
+}
+async function onBackupPicked(ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  var msg = $('#bkMsg'), txt = '';
+  try {
+    txt = f.text ? await f.text() : await new Promise(function (res) {
+      var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { res(''); }; r.readAsText(f);
+    });
+  } catch (e) { txt = ''; }
+  var o = null;
+  try { o = JSON.parse(txt); } catch (e) { o = null; }
+  if (!o || !o.db || !Array.isArray(o.db.users) || !Array.isArray(o.db.entries)) {
+    if (msg) { msg.textContent = 'الملف ده مش نسخة صحيحة'; msg.classList.add('err'); }
+    ev.target.value = '';
+    return;
+  }
+  if (!confirm('استرجاع النسخة هيمسح البيانات الحالية ويحط مكانها اللي في الملف. متأكد؟')) { ev.target.value = ''; return; }
+  localStorage.setItem(DBKEY, JSON.stringify(o.db));
+  try {
+    var db = await openPhotos();
+    await new Promise(function (res) { var tx = db.transaction('p', 'readwrite'); tx.objectStore('p').clear(); tx.oncomplete = res; tx.onerror = res; });
+    var ks = Object.keys(o.photos || {});
+    for (var i = 0; i < ks.length; i++) {
+      try { var r = await fetch(o.photos[ks[i]]); var bl = await r.blob(); await putPhoto(ks[i], bl); } catch (e) { }
+    }
+  } catch (e) { }
+  location.reload();
 }
 function gateBgSheet() {
   openSheet('<h3>خلفية الدخول</h3><div class="sh-sub">اختار صورة من جهازك، أو رجّع الصورة الأصلية</div>' +
@@ -1381,24 +1478,9 @@ const ACT = {
     closeSheet(); toast('تم تغيير الـ PIN');
   },
   backup: () => backupSheet(),
-  copyBackup: async () => {
-    const t = $('#bkOut');
-    t.select(); t.setSelectionRange(0, 999999);
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    if (!ok && navigator.clipboard) { try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { } }
-    toast(ok ? 'اتنسخت' : 'اختار النص وانسخه بإيدك', !ok);
-  },
-  restoreBackup: () => {
-    const v = $('#bkIn').value.trim();
-    if (!v) { toast('الصق النسخة الأول', true); return; }
-    let d;
-    try { d = JSON.parse(v); } catch (e) { toast('النص مش نسخة صحيحة', true); return; }
-    if (!d || !Array.isArray(d.users) || !Array.isArray(d.entries)) { toast('النسخة ناقصة', true); return; }
-    if (!confirm('استرجاع النسخة هيمسح البيانات الحالية. متأكد؟')) return;
-    localStorage.setItem(DBKEY, JSON.stringify(d));
-    closeSheet(); toast('تم الاسترجاع'); loadDB(); restoreSession(); go('home', {}, true); render();
-  },
+  bkDownload: () => bkDownload(),
+  bkShare: () => bkShare(),
+  bkImportPick: () => { const el = $('#bkFile'); if (el) el.click(); },
   addUser: () => addUserSheet(),
   createUserBtn: async () => {
     const name = $('#nuName').value.trim(), un = $('#nuUser').value.trim(), pw = $('#nuPass').value;
@@ -1483,7 +1565,7 @@ function boot() {
   CUR = readHash();
   render();
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { }); });
   }
 }
 
