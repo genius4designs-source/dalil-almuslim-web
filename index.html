@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#070b14" id="meta-theme">
 <title>دليل المسلم</title>
 <link rel="icon" href="data:,">
-<meta name="app-version" content="3.97">
-<script>window.__WEB=1;window.__WEB_VER='3.97';function isWeb(){return !!window.__WEB;}</script>
+<meta name="app-version" content="3.98">
+<script>window.__WEB=1;window.__WEB_VER='3.98';function isWeb(){return !!window.__WEB;}</script>
 <script>
 /* الثيم بيتحدد قبل أول رسم عشان مفيش وميض بالثيم الغلط */
 (function () {
@@ -1691,6 +1691,39 @@ html[data-theme="light"] .mn-art-num {
   background: #ffffffe6; color: #0d7183; border-color: #0d718333;
 }
 
+/* ---------- السبحة: ورد مخصص بعدد ---------- */
+.tz-dhikr{ text-align:center; }
+.tz-dhikr-text{ font-size:1.45rem; font-weight:800; line-height:1.7; color:var(--ink); word-break:break-word; }
+.tz-dhikr-sub{ margin-top:.35rem; color:var(--ink2); }
+.tz-chip{ max-width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tz-prog-top{ display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.tz-prog-num{ font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+.tz-track{ position:relative; height:8px; border-radius:99px; background:var(--ring-bg); margin:.55rem 0 .35rem; }
+.tz-fill{ position:absolute; inset-inline-start:0; top:0; bottom:0; background:var(--cyan); border-radius:99px; transition:width .18s ease; }
+.tz-tick{ position:absolute; top:-3px; bottom:-3px; width:2px; border-radius:2px; background:var(--hair); }
+.tz-tick.on{ background:var(--ink3); }
+.tz-prog-foot{ color:var(--ink2); }
+.tz-done{ text-align:center; font-weight:800; color:var(--ink); }
+.tz-done.is-all{ box-shadow:0 0 0 1px var(--cyan) inset; }
+.tz-done .btn{ display:block; margin-inline:auto; }
+.counter-big.is-many .counter-val b{ font-size:3.2rem; }
+.counter-big.is-many2 .counter-val b{ font-size:2.5rem; }
+.tz-wlist{ display:grid; gap:.4rem; }
+.tz-wrow{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.55rem; }
+button.tz-wrow{ width:100%; text-align:start; background:var(--card-bg); border:1px solid var(--card-border); border-radius:14px; padding:.55rem .6rem; }
+button.tz-wrow.is-on{ border-color:var(--cyan); }
+button.tz-wrow.is-done{ opacity:.78; }
+.tz-wnum{ width:1.6rem; height:1.6rem; border-radius:99px; display:grid; place-items:center; background:var(--ring-bg); color:var(--ink2); font-size:.78rem; font-weight:800; }
+.tz-wbody{ display:grid; gap:.1rem; text-align:start; min-width:0; }
+.tz-wtext{ font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tz-wacts{ display:flex; gap:.28rem; flex:0 0 auto; }
+.tz-wlist .tz-wacts .btn.tz-mini{
+  width:auto; flex:0 0 auto; min-width:2.1rem; min-height:2.1rem; height:2.1rem;
+  padding:0 .4rem; font-size:.95rem; line-height:1; border-radius:11px;
+}
+.tz-wend{ color:var(--cyan); }
+.tz-in{ width:100%; }
+
 /* ============================================================
    دليل المسلم — الستايل الذهبي (فوق app.css، مش بدله)
    أسود فحمي + ذهبي. مفيش أي تغيير في الوظائف: ألوان وزخارف بس.
@@ -2548,7 +2581,344 @@ html[data-theme="light"] .adk-min{ border-color:#8a651c66; background:#d8b25e22;
 html[data-theme="light"] .adk-pos{ color:#8a651cb3; }
 html[data-theme="light"] .adk-foot{ border-top-color:#8a651c26; }
 
+/* ============================================================
+   3.97 — تغطية كاملة للهوية الذهبية/السوداء في كل وضع
+   كان الوضع العالي التباين (contrast) لسه بيستخدم بالِتة app.css
+   الكحلية/السماوية، وبعض رسومات SVG كانت على نفس البالِتة القديمة.
+   ============================================================ */
+
+/* ١) عالي التباين — غامق */
+html[data-theme="dark"] body.is-contrast{
+  --ink:#fff8e6; --ink2:#e6d6b4; --ink3:#c6b593; --ink4:#9d8f74;
+  --scripture-ink:#fffaf0;
+  --hair:#d8b25e59; --border:#d8b25e73; --hair-soft:#d8b25e26; --wash:#d8b25e14;
+  --card-a:#d8b25e17; --card-b:#d8b25e07;
+  --cyan:#f6e2a8; --violet:#d8b25e; --pink:#efd79a;
+  --cyan-wash:#d8b25e24; --violet-wash:#d8b25e1f; --pink-wash:#efd79a14;
+  --grad:linear-gradient(100deg,#f6e2a8,#d8b25e 52%,#b8913c);
+  --chip-violet-ink:#f6e2a8; --chip-pink-ink:#f8ecc8; --chip-live-ink:#f6e2a8;
+  --row-done-ink:#f6e2a8; --card-border:#d8b25e59;
+}
+html[data-theme="dark"] body.is-contrast .card,
+html[data-theme="dark"] body.is-contrast .row,
+html[data-theme="dark"] body.is-contrast .quick{
+  border-color:#d8b25e59;
+  background:linear-gradient(180deg,#d8b25e17,#d8b25e07);
+}
+html[data-theme="dark"] body.is-contrast .brand{
+  background:linear-gradient(100deg,#f6e2a8,#d8b25e 55%,#8a651c);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+html[data-theme="dark"] body.is-contrast .pattern{ opacity:.07; }
+
+/* ٢) عالي التباين — فاتح (كريمي/ذهبي) */
+html[data-theme="light"] body.is-contrast{
+  --ink:#2a1e08; --ink2:#3f3012; --ink3:#5c4a22; --ink4:#7a663c;
+  --hair:#8a651c5c; --border:#8a651c73; --hair-soft:#8a651c1f; --wash:#8a651c14;
+  --cyan:#7a5a18; --violet:#8a651c; --pink:#a8812a;
+  --grad:linear-gradient(100deg,#7a5a18,#8a651c 52%,#a8812a);
+  --card-border:#8a651c5c; --card-a:#d8b25e1f; --card-b:#d8b25e0a;
+  --chip-violet-ink:#4a3a16; --chip-pink-ink:#4a3a16; --chip-live-ink:#4a3a16;
+  --row-done-ink:#4a3a16;
+}
+html[data-theme="light"] body.is-contrast .card,
+html[data-theme="light"] body.is-contrast .row,
+html[data-theme="light"] body.is-contrast .quick{ border-color:#8a651c5c; background:#fffdf6; }
+html[data-theme="light"] body.is-contrast .brand{
+  background:linear-gradient(100deg,#6f4f16,#b8913c 55%,#8a651c);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+
+/* ٣) خلفيات كانت كحلية */
+html[data-theme="dark"] .diagram{ background:#0a0b0f; }
+html[data-theme="dark"] .card.is-kaaba .kaaba-stage{ background:#050609; }
+
+/* ٤) نصوص وشرائح كانت على البالِتة القديمة */
+.row.is-current .row-num,
+.cal-cell.is-today{ color:#0a0803; }
+.upd-card .upd-warn{ color:#f2d98c; }
+html[data-theme="light"] .upd-card .upd-warn{ color:#8a651c; }
+.ram-hero{ background:radial-gradient(120% 80% at 50% -18%, #d8b25e1c 0%, #08090d 60%), #08090d; border-color:#d8b25e3d; }
+.ram-mark .ic{ color:#d8b25e; filter:drop-shadow(0 0 22px #d8b25e55); }
+.ram-eyebrow{ color:#d8b25e; }
+.ram-before{ color:#9d8f74; }
+.ram-big{ color:#f4eddc; text-shadow:0 0 40px #d8b25e3d; }
+.ram-cap{ color:#c6b593; }
+.ram-cta{ background:#d8b25e; color:#0a0803; box-shadow:0 12px 30px #d8b25e26; }
+
+/* ٥) رسومات SVG (المشاعر/العمرة/الحج) — من الكحلي للفحمي والذهبي */
+html[data-theme="dark"] [fill="#101620"]{fill:#0a0b0f} html[data-theme="dark"] [fill="#11151f"]{fill:#0b0c10} html[data-theme="dark"] [fill="#141b26"]{fill:#0d0e12}
+html[data-theme="dark"] [fill="#16233a"]{fill:#101116} html[data-theme="dark"] [fill="#1a2230"]{fill:#12131a} html[data-theme="dark"] [fill="#1b2438"]{fill:#14151b}
+html[data-theme="dark"] [fill="#1d2532"]{fill:#17181e} html[data-theme="dark"] [fill="#202836"]{fill:#1a1b21} html[data-theme="dark"] [fill="#242b3a"]{fill:#1e1f25}
+html[data-theme="dark"] [fill="#242c3b"]{fill:#1e1f26} html[data-theme="dark"] [fill="#26303f"]{fill:#21222a} html[data-theme="dark"] [fill="#2b3444"]{fill:#26272f}
+html[data-theme="dark"] [fill="#2f3849"]{fill:#2b2c34} html[data-theme="dark"] [fill="#38445a"]{fill:#33343c}
+html[data-theme="dark"] [fill="#d7e4ff"]{fill:#f4eddc} html[data-theme="dark"] [fill="#e2ebff"]{fill:#f6f0e2} html[data-theme="dark"] [fill="#cfdcf5"]{fill:#e8dfc9}
+html[data-theme="dark"] [fill="#9fb0d0"]{fill:#cbbf9f} html[data-theme="dark"] [fill="#8fa0c8"]{fill:#c6b593} html[data-theme="dark"] [fill="#6f7c96"]{fill:#9d8f74}
+html[data-theme="dark"] [fill="#5d6a84"]{fill:#8a7d64} html[data-theme="dark"] [fill="#05070c"]{fill:#050609}
+html[data-theme="dark"] [fill="#22d3ee"]{fill:#d8b25e} html[data-theme="dark"] [fill="#7fe7f7"]{fill:#f2d98c} html[data-theme="dark"] [fill="#8b5cf6"]{fill:#c9a24a} html[data-theme="dark"] [fill="#ec4899"]{fill:#e8c877}
+html[data-theme="dark"] [stroke="#05070c"]{stroke:#050609} html[data-theme="dark"] [stroke="#5d6a84"]{stroke:#8a7d64} html[data-theme="dark"] [stroke="#6f7c96"]{stroke:#9d8f74}
+html[data-theme="dark"] [stroke="#8f9ab5"]{stroke:#c6b593} html[data-theme="dark"] [stroke="#8fa0c8"]{stroke:#c6b593} html[data-theme="dark"] [stroke="#9fb0d0"]{stroke:#cbbf9f}
+html[data-theme="dark"] [stroke="#cfdcf5"]{stroke:#e8dfc9} html[data-theme="dark"] [stroke="#e2ebff"]{stroke:#f6f0e2} html[data-theme="dark"] [stroke="#d7e4ff"]{stroke:#f4eddc}
+html[data-theme="dark"] [stroke="#22d3ee"]{stroke:#d8b25e} html[data-theme="dark"] [stroke="#7fe7f7"]{stroke:#f2d98c} html[data-theme="dark"] [stroke="#8b5cf6"]{stroke:#c9a24a} html[data-theme="dark"] [stroke="#ec4899"]{stroke:#e8c877}
+/* ٦) تحويل آلي لكل ألوان الـSVG الكحلية/البنفسجية لسلّم الفحمي الدافي والذهبي (3.97) */
+html[data-theme="dark"] [fill="#02040a"]{fill:#070706}
+html[data-theme="dark"] [fill="#03060c"]{fill:#070706}
+html[data-theme="dark"] [fill="#050609"]{fill:#070706}
+html[data-theme="dark"] [fill="#05070c"]{fill:#080707}
+html[data-theme="dark"] [fill="#060911"]{fill:#090807}
+html[data-theme="dark"] [fill="#07080b"]{fill:#080707}
+html[data-theme="dark"] [fill="#07080c"]{fill:#080807}
+html[data-theme="dark"] [fill="#070a10"]{fill:#090807}
+html[data-theme="dark"] [fill="#070d18"]{fill:#0a0908}
+html[data-theme="dark"] [fill="#08090c"]{fill:#080807}
+html[data-theme="dark"] [fill="#080c15"]{fill:#0a0908}
+html[data-theme="dark"] [fill="#080e1c"]{fill:#0b0a09}
+html[data-theme="dark"] [fill="#090a0d"]{fill:#080807}
+html[data-theme="dark"] [fill="#090a0e"]{fill:#090807}
+html[data-theme="dark"] [fill="#0a0b0e"]{fill:#090807}
+html[data-theme="dark"] [fill="#0a0b0f"]{fill:#090807}
+html[data-theme="dark"] [fill="#0a0d14"]{fill:#0a0908}
+html[data-theme="dark"] [fill="#0a0d18"]{fill:#0a0a08}
+html[data-theme="dark"] [fill="#0a1120"]{fill:#0c0b09}
+html[data-theme="dark"] [fill="#0b0c0f"]{fill:#090908}
+html[data-theme="dark"] [fill="#0b0c10"]{fill:#090908}
+html[data-theme="dark"] [fill="#0b0e15"]{fill:#0a0908}
+html[data-theme="dark"] [fill="#0b0f17"]{fill:#0a0a08}
+html[data-theme="dark"] [fill="#0b101a"]{fill:#0b0a09}
+html[data-theme="dark"] [fill="#0b1220"]{fill:#0c0b09}
+html[data-theme="dark"] [fill="#0c0d11"]{fill:#0a0908}
+html[data-theme="dark"] [fill="#0d0e12"]{fill:#0a0908}
+html[data-theme="dark"] [fill="#0d1118"]{fill:#0b0a09}
+html[data-theme="dark"] [fill="#0d1424"]{fill:#0d0c0a}
+html[data-theme="dark"] [fill="#0d1a2b"]{fill:#0e0d0b}
+html[data-theme="dark"] [fill="#0e0f14"]{fill:#0a0a08}
+html[data-theme="dark"] [fill="#0e1626"]{fill:#0d0c0a}
+html[data-theme="dark"] [fill="#0f1015"]{fill:#0b0a09}
+html[data-theme="dark"] [fill="#101033"]{fill:#12100e}
+html[data-theme="dark"] [fill="#101116"]{fill:#0b0a09}
+html[data-theme="dark"] [fill="#101620"]{fill:#0d0c0a}
+html[data-theme="dark"] [fill="#101a2b"]{fill:#0f0e0c}
+html[data-theme="dark"] [fill="#11151f"]{fill:#0d0c0a}
+html[data-theme="dark"] [fill="#12131a"]{fill:#0c0b09}
+html[data-theme="dark"] [fill="#123243"]{fill:#171512}
+html[data-theme="dark"] [fill="#141b26"]{fill:#0f0e0c}
+html[data-theme="dark"] [fill="#141d33"]{fill:#13110f}
+html[data-theme="dark"] [fill="#161d2b"]{fill:#11100d}
+html[data-theme="dark"] [fill="#16233a"]{fill:#161411}
+html[data-theme="dark"] [fill="#16253f"]{fill:#171512}
+html[data-theme="dark"] [fill="#171c27"]{fill:#100f0d}
+html[data-theme="dark"] [fill="#191e2a"]{fill:#12100e}
+html[data-theme="dark"] [fill="#1a2230"]{fill:#14120f}
+html[data-theme="dark"] [fill="#1a2233"]{fill:#151310}
+html[data-theme="dark"] [fill="#1b2438"]{fill:#161512}
+html[data-theme="dark"] [fill="#1c2231"]{fill:#151310}
+html[data-theme="dark"] [fill="#1d2532"]{fill:#151411}
+html[data-theme="dark"] [fill="#1f2530"]{fill:#151411}
+html[data-theme="dark"] [fill="#1f4f63"]{fill:#26231b}
+html[data-theme="dark"] [fill="#202836"]{fill:#171612}
+html[data-theme="dark"] [fill="#242b3a"]{fill:#1a1814}
+html[data-theme="dark"] [fill="#242c3b"]{fill:#1a1814}
+html[data-theme="dark"] [fill="#26303f"]{fill:#1c1a16}
+html[data-theme="dark"] [fill="#2a3244"]{fill:#1f1d18}
+html[data-theme="dark"] [fill="#2b3444"]{fill:#1f1d18}
+html[data-theme="dark"] [fill="#2b3449"]{fill:#211e19}
+html[data-theme="dark"] [fill="#2c3549"]{fill:#211f19}
+html[data-theme="dark"] [fill="#2f3849"]{fill:#22201a}
+html[data-theme="dark"] [fill="#333b48"]{fill:#23211a}
+html[data-theme="dark"] [fill="#38445a"]{fill:#2c281f}
+html[data-theme="dark"] [fill="#4c5972"]{fill:#4c412e}
+html[data-theme="dark"] [fill="#5d6a84"]{fill:#67573b}
+html[data-theme="dark"] [fill="#6146bd"]{fill:#836f4a}
+html[data-theme="dark"] [fill="#6f7c96"]{fill:#84704b}
+html[data-theme="dark"] [fill="#6f80a6"]{fill:#917c52}
+html[data-theme="dark"] [fill="#8b5cf6"]{fill:#b79f70}
+html[data-theme="dark"] [fill="#8f9ab5"]{fill:#b09869}
+html[data-theme="dark"] [fill="#8fa0c8"]{fill:#b9a173}
+html[data-theme="dark"] [fill="#94a6c2"]{fill:#b8a172}
+html[data-theme="dark"] [fill="#9fb0d0"]{fill:#c4ad80}
+html[data-theme="dark"] [fill="#9fb2d8"]{fill:#c8b084}
+html[data-theme="dark"] [fill="#cfdcf5"]{fill:#ede1c7}
+html[data-theme="dark"] [fill="#d7e4ff"]{fill:#f3ead2}
+html[data-theme="dark"] [fill="#dbe4f2"]{fill:#f1e7ce}
+html[data-theme="dark"] [fill="#dbe7fb"]{fill:#f3ead2}
+html[data-theme="dark"] [fill="#dce6ff"]{fill:#f5ecd5}
+html[data-theme="dark"] [fill="#e2ebff"]{fill:#f6eed8}
+html[data-theme="dark"] [fill="#eaf0fb"]{fill:#f8efda}
+html[data-theme="dark"] [fill="#f1f5ff"]{fill:#fbf3df}
+html[data-theme="dark"] [fill="#f3f6ff"]{fill:#fbf4e0}
+html[data-theme="dark"] [stroke="#02040a"]{stroke:#070706}
+html[data-theme="dark"] [stroke="#03060c"]{stroke:#070706}
+html[data-theme="dark"] [stroke="#050609"]{stroke:#070706}
+html[data-theme="dark"] [stroke="#05070c"]{stroke:#080707}
+html[data-theme="dark"] [stroke="#060911"]{stroke:#090807}
+html[data-theme="dark"] [stroke="#07080b"]{stroke:#080707}
+html[data-theme="dark"] [stroke="#07080c"]{stroke:#080807}
+html[data-theme="dark"] [stroke="#070a10"]{stroke:#090807}
+html[data-theme="dark"] [stroke="#070d18"]{stroke:#0a0908}
+html[data-theme="dark"] [stroke="#08090c"]{stroke:#080807}
+html[data-theme="dark"] [stroke="#080c15"]{stroke:#0a0908}
+html[data-theme="dark"] [stroke="#080e1c"]{stroke:#0b0a09}
+html[data-theme="dark"] [stroke="#090a0d"]{stroke:#080807}
+html[data-theme="dark"] [stroke="#090a0e"]{stroke:#090807}
+html[data-theme="dark"] [stroke="#0a0b0e"]{stroke:#090807}
+html[data-theme="dark"] [stroke="#0a0b0f"]{stroke:#090807}
+html[data-theme="dark"] [stroke="#0a0d14"]{stroke:#0a0908}
+html[data-theme="dark"] [stroke="#0a0d18"]{stroke:#0a0a08}
+html[data-theme="dark"] [stroke="#0a1120"]{stroke:#0c0b09}
+html[data-theme="dark"] [stroke="#0b0c0f"]{stroke:#090908}
+html[data-theme="dark"] [stroke="#0b0c10"]{stroke:#090908}
+html[data-theme="dark"] [stroke="#0b0e15"]{stroke:#0a0908}
+html[data-theme="dark"] [stroke="#0b0f17"]{stroke:#0a0a08}
+html[data-theme="dark"] [stroke="#0b101a"]{stroke:#0b0a09}
+html[data-theme="dark"] [stroke="#0b1220"]{stroke:#0c0b09}
+html[data-theme="dark"] [stroke="#0c0d11"]{stroke:#0a0908}
+html[data-theme="dark"] [stroke="#0d0e12"]{stroke:#0a0908}
+html[data-theme="dark"] [stroke="#0d1118"]{stroke:#0b0a09}
+html[data-theme="dark"] [stroke="#0d1424"]{stroke:#0d0c0a}
+html[data-theme="dark"] [stroke="#0d1a2b"]{stroke:#0e0d0b}
+html[data-theme="dark"] [stroke="#0e0f14"]{stroke:#0a0a08}
+html[data-theme="dark"] [stroke="#0e1626"]{stroke:#0d0c0a}
+html[data-theme="dark"] [stroke="#0f1015"]{stroke:#0b0a09}
+html[data-theme="dark"] [stroke="#101033"]{stroke:#12100e}
+html[data-theme="dark"] [stroke="#101116"]{stroke:#0b0a09}
+html[data-theme="dark"] [stroke="#101620"]{stroke:#0d0c0a}
+html[data-theme="dark"] [stroke="#101a2b"]{stroke:#0f0e0c}
+html[data-theme="dark"] [stroke="#11151f"]{stroke:#0d0c0a}
+html[data-theme="dark"] [stroke="#12131a"]{stroke:#0c0b09}
+html[data-theme="dark"] [stroke="#123243"]{stroke:#171512}
+html[data-theme="dark"] [stroke="#141b26"]{stroke:#0f0e0c}
+html[data-theme="dark"] [stroke="#141d33"]{stroke:#13110f}
+html[data-theme="dark"] [stroke="#161d2b"]{stroke:#11100d}
+html[data-theme="dark"] [stroke="#16233a"]{stroke:#161411}
+html[data-theme="dark"] [stroke="#16253f"]{stroke:#171512}
+html[data-theme="dark"] [stroke="#171c27"]{stroke:#100f0d}
+html[data-theme="dark"] [stroke="#191e2a"]{stroke:#12100e}
+html[data-theme="dark"] [stroke="#1a2230"]{stroke:#14120f}
+html[data-theme="dark"] [stroke="#1a2233"]{stroke:#151310}
+html[data-theme="dark"] [stroke="#1b2438"]{stroke:#161512}
+html[data-theme="dark"] [stroke="#1c2231"]{stroke:#151310}
+html[data-theme="dark"] [stroke="#1d2532"]{stroke:#151411}
+html[data-theme="dark"] [stroke="#1f2530"]{stroke:#151411}
+html[data-theme="dark"] [stroke="#1f4f63"]{stroke:#26231b}
+html[data-theme="dark"] [stroke="#202836"]{stroke:#171612}
+html[data-theme="dark"] [stroke="#242b3a"]{stroke:#1a1814}
+html[data-theme="dark"] [stroke="#242c3b"]{stroke:#1a1814}
+html[data-theme="dark"] [stroke="#26303f"]{stroke:#1c1a16}
+html[data-theme="dark"] [stroke="#2a3244"]{stroke:#1f1d18}
+html[data-theme="dark"] [stroke="#2b3444"]{stroke:#1f1d18}
+html[data-theme="dark"] [stroke="#2b3449"]{stroke:#211e19}
+html[data-theme="dark"] [stroke="#2c3549"]{stroke:#211f19}
+html[data-theme="dark"] [stroke="#2f3849"]{stroke:#22201a}
+html[data-theme="dark"] [stroke="#333b48"]{stroke:#23211a}
+html[data-theme="dark"] [stroke="#38445a"]{stroke:#2c281f}
+html[data-theme="dark"] [stroke="#4c5972"]{stroke:#4c412e}
+html[data-theme="dark"] [stroke="#5d6a84"]{stroke:#67573b}
+html[data-theme="dark"] [stroke="#6146bd"]{stroke:#836f4a}
+html[data-theme="dark"] [stroke="#6f7c96"]{stroke:#84704b}
+html[data-theme="dark"] [stroke="#6f80a6"]{stroke:#917c52}
+html[data-theme="dark"] [stroke="#8b5cf6"]{stroke:#b79f70}
+html[data-theme="dark"] [stroke="#8f9ab5"]{stroke:#b09869}
+html[data-theme="dark"] [stroke="#8fa0c8"]{stroke:#b9a173}
+html[data-theme="dark"] [stroke="#94a6c2"]{stroke:#b8a172}
+html[data-theme="dark"] [stroke="#9fb0d0"]{stroke:#c4ad80}
+html[data-theme="dark"] [stroke="#9fb2d8"]{stroke:#c8b084}
+html[data-theme="dark"] [stroke="#cfdcf5"]{stroke:#ede1c7}
+html[data-theme="dark"] [stroke="#d7e4ff"]{stroke:#f3ead2}
+html[data-theme="dark"] [stroke="#dbe4f2"]{stroke:#f1e7ce}
+html[data-theme="dark"] [stroke="#dbe7fb"]{stroke:#f3ead2}
+html[data-theme="dark"] [stroke="#dce6ff"]{stroke:#f5ecd5}
+html[data-theme="dark"] [stroke="#e2ebff"]{stroke:#f6eed8}
+html[data-theme="dark"] [stroke="#eaf0fb"]{stroke:#f8efda}
+html[data-theme="dark"] [stroke="#f1f5ff"]{stroke:#fbf3df}
+html[data-theme="dark"] [stroke="#f3f6ff"]{stroke:#fbf4e0}
+html[data-theme="dark"] [stop-color="#02040a"]{stop-color:#070706}
+html[data-theme="dark"] [stop-color="#03060c"]{stop-color:#070706}
+html[data-theme="dark"] [stop-color="#050609"]{stop-color:#070706}
+html[data-theme="dark"] [stop-color="#05070c"]{stop-color:#080707}
+html[data-theme="dark"] [stop-color="#060911"]{stop-color:#090807}
+html[data-theme="dark"] [stop-color="#07080b"]{stop-color:#080707}
+html[data-theme="dark"] [stop-color="#07080c"]{stop-color:#080807}
+html[data-theme="dark"] [stop-color="#070a10"]{stop-color:#090807}
+html[data-theme="dark"] [stop-color="#070d18"]{stop-color:#0a0908}
+html[data-theme="dark"] [stop-color="#08090c"]{stop-color:#080807}
+html[data-theme="dark"] [stop-color="#080c15"]{stop-color:#0a0908}
+html[data-theme="dark"] [stop-color="#080e1c"]{stop-color:#0b0a09}
+html[data-theme="dark"] [stop-color="#090a0d"]{stop-color:#080807}
+html[data-theme="dark"] [stop-color="#090a0e"]{stop-color:#090807}
+html[data-theme="dark"] [stop-color="#0a0b0e"]{stop-color:#090807}
+html[data-theme="dark"] [stop-color="#0a0b0f"]{stop-color:#090807}
+html[data-theme="dark"] [stop-color="#0a0d14"]{stop-color:#0a0908}
+html[data-theme="dark"] [stop-color="#0a0d18"]{stop-color:#0a0a08}
+html[data-theme="dark"] [stop-color="#0a1120"]{stop-color:#0c0b09}
+html[data-theme="dark"] [stop-color="#0b0c0f"]{stop-color:#090908}
+html[data-theme="dark"] [stop-color="#0b0c10"]{stop-color:#090908}
+html[data-theme="dark"] [stop-color="#0b0e15"]{stop-color:#0a0908}
+html[data-theme="dark"] [stop-color="#0b0f17"]{stop-color:#0a0a08}
+html[data-theme="dark"] [stop-color="#0b101a"]{stop-color:#0b0a09}
+html[data-theme="dark"] [stop-color="#0b1220"]{stop-color:#0c0b09}
+html[data-theme="dark"] [stop-color="#0c0d11"]{stop-color:#0a0908}
+html[data-theme="dark"] [stop-color="#0d0e12"]{stop-color:#0a0908}
+html[data-theme="dark"] [stop-color="#0d1118"]{stop-color:#0b0a09}
+html[data-theme="dark"] [stop-color="#0d1424"]{stop-color:#0d0c0a}
+html[data-theme="dark"] [stop-color="#0d1a2b"]{stop-color:#0e0d0b}
+html[data-theme="dark"] [stop-color="#0e0f14"]{stop-color:#0a0a08}
+html[data-theme="dark"] [stop-color="#0e1626"]{stop-color:#0d0c0a}
+html[data-theme="dark"] [stop-color="#0f1015"]{stop-color:#0b0a09}
+html[data-theme="dark"] [stop-color="#101033"]{stop-color:#12100e}
+html[data-theme="dark"] [stop-color="#101116"]{stop-color:#0b0a09}
+html[data-theme="dark"] [stop-color="#101620"]{stop-color:#0d0c0a}
+html[data-theme="dark"] [stop-color="#101a2b"]{stop-color:#0f0e0c}
+html[data-theme="dark"] [stop-color="#11151f"]{stop-color:#0d0c0a}
+html[data-theme="dark"] [stop-color="#12131a"]{stop-color:#0c0b09}
+html[data-theme="dark"] [stop-color="#123243"]{stop-color:#171512}
+html[data-theme="dark"] [stop-color="#141b26"]{stop-color:#0f0e0c}
+html[data-theme="dark"] [stop-color="#141d33"]{stop-color:#13110f}
+html[data-theme="dark"] [stop-color="#161d2b"]{stop-color:#11100d}
+html[data-theme="dark"] [stop-color="#16233a"]{stop-color:#161411}
+html[data-theme="dark"] [stop-color="#16253f"]{stop-color:#171512}
+html[data-theme="dark"] [stop-color="#171c27"]{stop-color:#100f0d}
+html[data-theme="dark"] [stop-color="#191e2a"]{stop-color:#12100e}
+html[data-theme="dark"] [stop-color="#1a2230"]{stop-color:#14120f}
+html[data-theme="dark"] [stop-color="#1a2233"]{stop-color:#151310}
+html[data-theme="dark"] [stop-color="#1b2438"]{stop-color:#161512}
+html[data-theme="dark"] [stop-color="#1c2231"]{stop-color:#151310}
+html[data-theme="dark"] [stop-color="#1d2532"]{stop-color:#151411}
+html[data-theme="dark"] [stop-color="#1f2530"]{stop-color:#151411}
+html[data-theme="dark"] [stop-color="#1f4f63"]{stop-color:#26231b}
+html[data-theme="dark"] [stop-color="#202836"]{stop-color:#171612}
+html[data-theme="dark"] [stop-color="#242b3a"]{stop-color:#1a1814}
+html[data-theme="dark"] [stop-color="#242c3b"]{stop-color:#1a1814}
+html[data-theme="dark"] [stop-color="#26303f"]{stop-color:#1c1a16}
+html[data-theme="dark"] [stop-color="#2a3244"]{stop-color:#1f1d18}
+html[data-theme="dark"] [stop-color="#2b3444"]{stop-color:#1f1d18}
+html[data-theme="dark"] [stop-color="#2b3449"]{stop-color:#211e19}
+html[data-theme="dark"] [stop-color="#2c3549"]{stop-color:#211f19}
+html[data-theme="dark"] [stop-color="#2f3849"]{stop-color:#22201a}
+html[data-theme="dark"] [stop-color="#333b48"]{stop-color:#23211a}
+html[data-theme="dark"] [stop-color="#38445a"]{stop-color:#2c281f}
+html[data-theme="dark"] [stop-color="#4c5972"]{stop-color:#4c412e}
+html[data-theme="dark"] [stop-color="#5d6a84"]{stop-color:#67573b}
+html[data-theme="dark"] [stop-color="#6146bd"]{stop-color:#836f4a}
+html[data-theme="dark"] [stop-color="#6f7c96"]{stop-color:#84704b}
+html[data-theme="dark"] [stop-color="#6f80a6"]{stop-color:#917c52}
+html[data-theme="dark"] [stop-color="#8b5cf6"]{stop-color:#b79f70}
+html[data-theme="dark"] [stop-color="#8f9ab5"]{stop-color:#b09869}
+html[data-theme="dark"] [stop-color="#8fa0c8"]{stop-color:#b9a173}
+html[data-theme="dark"] [stop-color="#94a6c2"]{stop-color:#b8a172}
+html[data-theme="dark"] [stop-color="#9fb0d0"]{stop-color:#c4ad80}
+html[data-theme="dark"] [stop-color="#9fb2d8"]{stop-color:#c8b084}
+html[data-theme="dark"] [stop-color="#cfdcf5"]{stop-color:#ede1c7}
+html[data-theme="dark"] [stop-color="#d7e4ff"]{stop-color:#f3ead2}
+html[data-theme="dark"] [stop-color="#dbe4f2"]{stop-color:#f1e7ce}
+html[data-theme="dark"] [stop-color="#dbe7fb"]{stop-color:#f3ead2}
+html[data-theme="dark"] [stop-color="#dce6ff"]{stop-color:#f5ecd5}
+html[data-theme="dark"] [stop-color="#e2ebff"]{stop-color:#f6eed8}
+html[data-theme="dark"] [stop-color="#eaf0fb"]{stop-color:#f8efda}
+html[data-theme="dark"] [stop-color="#f1f5ff"]{stop-color:#fbf3df}
+html[data-theme="dark"] [stop-color="#f3f6ff"]{stop-color:#fbf4e0}
 </style>
+
+
 </head>
 <body>
 <style id="goldboot-css">
@@ -8658,20 +9028,133 @@ function tasbihRing(v, max) {
   return '<div class="bar-row"><span class="bar-name">' + t('العدّ') + '</span><span class="track"><span class="fill" style="width:' + Math.round(pct * 100) + '%"></span></span><span class="bar-num">' + ar(v) + (max ? '/' + ar(max) : '') + '</span></div>';
 }
 
+/* وردي: أذكار مرتبة، كل واحد وله عدده، وبيتحفظ ويرجع يكمّل من نفس الذكر ونفس العدّ */
+function tasbihWird() {
+  const st = Store.state;
+  if (!Array.isArray(st.tasbih.wird)) st.tasbih.wird = [];
+  return st.tasbih.wird;
+}
+function tasbihWirdItem(id) {
+  const l = tasbihWird();
+  for (let i = 0; i < l.length; i++) { if (l[i].id === id) return l[i]; }
+  return null;
+}
+function tasbihItemCount(it) { return Math.max(1, Math.round(Number(it && it.count) || 0)); }
+function tasbihItemDone(it) { return Math.max(0, Math.round(Number(it && it.done) || 0)); }
+function tasbihItemFull(it) { return tasbihItemDone(it) >= tasbihItemCount(it); }
+function tasbihWirdDone() {
+  const l = tasbihWird();
+  let n = 0;
+  for (let i = 0; i < l.length; i++) { if (tasbihItemFull(l[i])) n++; }
+  return n;
+}
+function tasbihWirdNext(afterId) {
+  const l = tasbihWird();
+  let i = -1;
+  for (let k = 0; k < l.length; k++) { if (l[k].id === afterId) { i = k; break; } }
+  for (let k = i + 1; k < l.length; k++) { if (!tasbihItemFull(l[k])) return l[k]; }
+  for (let k = 0; k <= i; k++) { if (l[k] && !tasbihItemFull(l[k])) return l[k]; }
+  return null;
+}
+function tasbihNow() {
+  const st = Store.state;
+  const item = tasbihWirdItem(st.tasbih.preset);
+  if (item) {
+    return { custom: true, item: item, id: item.id, text: String(item.text || ''), count: tasbihItemCount(item), note: '' };
+  }
+  const p = TASBIH_PRESETS.filter(function (x) { return x.id === st.tasbih.preset; })[0] || TASBIH_PRESETS[0];
+  return { custom: false, item: null, id: p.id, text: '', count: p.count, note: p.note || '', preset: p };
+}
+/* الفاصل: كل ١٠٠٠ للأعداد الكبيرة، و١٠٠ أو ١٠ للأصغر */
+function tasbihDivider(max) {
+  if (max >= 1000) return 1000;
+  if (max >= 100) return 100;
+  if (max >= 20) return 10;
+  return 0;
+}
+function tasbihShort(s, n) {
+  s = String(s || '').trim();
+  n = n || 14;
+  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+}
+function tasbihDividerCard(v, max) {
+  if (!max) return '';
+  const div = tasbihDivider(max);
+  const segs = div ? Math.ceil(max / div) : 1;
+  const step = segs > 40 ? Math.ceil(segs / 40) : 1;
+  let ticks = '';
+  if (div) {
+    for (let i = 1; i < segs; i++) {
+      if (i % step) continue;
+      ticks += '<i class="tz-tick' + (v >= i * div ? ' on' : '') + '" style="inset-inline-start:' + ((i / segs) * 100).toFixed(2) + '%"></i>';
+    }
+  }
+  const seg = div ? Math.min(segs, Math.floor(v / div) + (v >= max ? 0 : 1)) : 0;
+  return '<div class="card is-tight tz-prog">' +
+    '<div class="tz-prog-top"><span class="tiny">' + (div ? tf('فاصل كل {n}', { n: ar(div) }) : t('العدّ')) + '</span>' +
+    '<span class="tz-prog-num">' + ar(v) + ' / ' + ar(max) + '</span></div>' +
+    '<div class="tz-track"><i class="tz-fill" style="width:' + Math.round(Math.min(1, v / max) * 100) + '%"></i>' + ticks + '</div>' +
+    (div ? '<div class="tiny tz-prog-foot">' + (v >= max ? t('خلصت العدد') : tf('الفاصل {n} من {m}', { n: ar(seg), m: ar(segs) })) + '</div>' : '') +
+  '</div>';
+}
+/* فورم ذكر في الورد: النص والعدد */
+function tasbihForm(item) {
+  const it = item || null;
+  return '<div class="h2">' + ic('i-tasbih') + ' ' + (it ? t('تعديل الذكر') : t('ضيف ذكر للورد')) + '</div>' +
+    '<div class="field mt-s"><label class="tiny">' + t('الذكر') + '</label>' +
+      '<textarea class="input tz-in" id="tz-text" rows="2" dir="auto" placeholder="' + esc(t('مثال: سبحان الله وبحمده')) + '">' + esc(it ? it.text : '') + '</textarea></div>' +
+    '<div class="field mt-s"><label class="tiny">' + t('العدد') + '</label>' +
+      '<input class="input tz-in" id="tz-count" type="number" inputmode="numeric" min="1" max="1000000" value="' + (it ? tasbihItemCount(it) : 1000) + '"></div>' +
+    '<div class="chips mt-s">' + [100, 1000, 3000, 12000].map(function (n) {
+      return '<button class="chip is-quiet" data-act="tasbih-quick" data-n="' + n + '">' + ar(n) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="counter-actions mt-s">' +
+      '<button class="btn" data-act="tasbih-form-cancel">' + t('إلغاء') + '</button>' +
+      '<button class="btn is-done" data-act="tasbih-form-save" data-id="' + (it ? it.id : '') + '">' + ic('i-check') + ' ' + t('احفظ') + '</button>' +
+    '</div>' +
+    '<div class="tiny center mt-s">' + t('العدّ بيتحفظ لوحده، وتقدر تقف وترجع تكمّل من نفس المكان.') + '</div>';
+}
+/* شيت إدارة الورد: ترتيب، تعديل، مسح */
+function tasbihWirdSheet() {
+  const l = tasbihWird();
+  const rows = l.length ? l.map(function (it, i) {
+    const done = tasbihItemDone(it), full = tasbihItemFull(it);
+    return '<div class="tz-wrow">' +
+      '<span class="tz-wnum">' + ar(i + 1) + '</span>' +
+      '<span class="tz-wbody"><span class="tz-wtext" dir="auto">' + esc(it.text) + '</span>' +
+      '<span class="tiny">' + ar(done) + ' / ' + ar(tasbihItemCount(it)) + (full ? ' · ' + t('خلص') : '') + '</span></span>' +
+      '<span class="tz-wacts">' +
+        '<button class="btn tz-mini" data-act="tasbih-move" data-id="' + it.id + '" data-dir="-1">↑</button>' +
+        '<button class="btn tz-mini" data-act="tasbih-move" data-id="' + it.id + '" data-dir="1">↓</button>' +
+        '<button class="btn tz-mini" data-act="tasbih-edit" data-id="' + it.id + '">' + ic('i-text') + '</button>' +
+        '<button class="btn tz-mini" data-act="tasbih-del" data-id="' + it.id + '">' + ic('i-minus') + '</button>' +
+      '</span></div>';
+  }).join('') : '<div class="tiny center">' + t('لسه مفيش أذكار في الورد. ضيف أول ذكر.') + '</div>';
+  return '<div class="h2">' + ic('i-tasbih') + ' ' + t('وردي') + '</div>' +
+    '<div class="tiny mt-s">' + t('بالترتيب: تخلص ذكر ينتقل للي بعده لوحده.') + '</div>' +
+    '<div class="tz-wlist mt-s">' + rows + '</div>' +
+    '<div class="counter-actions mt-s">' +
+      '<button class="btn is-done" data-act="tasbih-add">' + ic('i-plus') + ' ' + t('ضيف ذكر') + '</button>' +
+      '<button class="btn" data-act="tasbih-form-cancel">' + t('قفل') + '</button>' +
+    '</div>';
+}
+
 function screenTasbih() {
   const st = Store.state;
-  const preset = TASBIH_PRESETS.find(p => p.id === st.tasbih.preset) || TASBIH_PRESETS[0];
-  const v = st.tasbih.count;
-  const max = preset.count;
+  const cur = tasbihNow();
+  const list = tasbihWird();
+  const v = Math.max(0, Math.round(Number(st.tasbih.count) || 0));
+  const max = cur.count;
   const full = max > 0 && v >= max;
   const log = st.tasbih.log || {};
   const days = Object.keys(log).sort().slice(-7).reverse();
   const free = !max;
+  const small = max > 0 && max <= 99;            // الدايرة بالنقط للـ٣٣ والـ٩٩ بس
   const dense = max > 60;
   const blocked = !free && max % 33 === 0 && max > 33;   // 99 = three blocks of 33
   const block = blocked ? Math.min(max / 33, Math.floor(v / 33) + 1) : 0;
   let dots = '';
-  if (!free) {
+  if (small) {
     for (let i = 0; i < max; i++) {
       const sep = blocked && (i + 1) % 33 === 0;
       dots += '<span class="tdot-wrap" style="transform:rotate(' + ((i * 360) / max).toFixed(2) + 'deg)">' +
@@ -8679,28 +9162,63 @@ function screenTasbih() {
     }
   }
   const started = v > 0 || free;
-  const cap = free ? 'عدّ حر · من غير سقف'
-    : (full ? 'خلصت · احفظ العد'
-    : (v === 0 ? 'دوس على الدايرة وابدأ'
-    : (blocked ? tf('الثلث {n} من {m}', {n: ar(block), m: ar(max / 33)}) + ' · ' + tf('من {m}', {m: ar(max)}) : tf('من {m}', {m: ar(max)}))));
+  const div = tasbihDivider(max);
+  const segs = div ? Math.ceil(max / div) : 0;
+  const seg = div ? Math.min(segs, Math.floor(v / div) + (full ? 0 : 1)) : 0;
+  const cap = free ? t('عدّ حر · من غير سقف')
+    : (full ? t('خلصت · تم بحمد الله')
+    : (v === 0 ? t('دوس على الدايرة وابدأ')
+    : (div ? tf('الفاصل {n} من {m}', { n: ar(seg), m: ar(segs) })
+           : (blocked ? tf('الثلث {n} من {m}', { n: ar(block), m: ar(max / 33) }) + ' · ' + tf('من {m}', { m: ar(max) }) : tf('من {m}', { m: ar(max) })))));
+  const many = v >= 100000 ? ' is-many2' : (v >= 1000 ? ' is-many' : '');
+  const wi = list.findIndex(function (x) { return x.id === cur.id; });
+  const wirdTotal = list.length;
+  const wirdDone = tasbihWirdDone();
+  const wirdAllDone = wirdTotal > 0 && wirdDone >= wirdTotal;
+  const chips = TASBIH_PRESETS.map(function (p) {
+      return '<button class="chip' + (!cur.custom && p.id === cur.id ? ' is-live' : ' is-quiet') + '" data-act="tasbih-preset" data-id="' + p.id + '">' + p.name + '</button>';
+    }).join('') +
+    (wirdTotal ? '<button class="chip tz-chip' + (cur.custom ? ' is-live' : ' is-quiet') + '" data-act="tasbih-wird">' + ic('i-tasbih') + ' ' + t('وردي') + ' ' + ar(wirdDone) + '/' + ar(wirdTotal) + '</button>' : '') +
+    '<button class="chip is-quiet tz-new" data-act="tasbih-add">' + ic('i-plus') + ' ' + t('ذكر') + '</button>';
   return '<div class="counter-screen">' +
-    '<div class="chips">' + TASBIH_PRESETS.map(p =>
-      '<button class="chip' + (p.id === preset.id ? ' is-live' : ' is-quiet') + '" data-act="tasbih-preset" data-id="' + p.id + '">' + p.name + '</button>'
-    ).join('') + '</div>' +
-    '<button class="counter-big' + (free ? ' is-free' : '') + (dense ? ' is-dense' : '') + (v === 0 ? ' is-zero' : '') + '" data-act="tasbih-inc">' +
+    '<div class="chips">' + chips + '</div>' +
+    (cur.custom ? '<div class="card tz-dhikr">' +
+        '<div class="tz-dhikr-text" dir="auto">' + esc(cur.text) + '</div>' +
+        '<div class="tiny tz-dhikr-sub">' + tf('الذكر {n} من {m}', { n: ar(wi + 1), m: ar(wirdTotal) }) + ' · ' + tf('العدد {n}', { n: ar(max) }) + (div ? ' · ' + tf('فاصل كل {n}', { n: ar(div) }) : '') + '</div>' +
+      '</div>' : '') +
+    '<button class="counter-big' + (free ? ' is-free' : '') + (dense ? ' is-dense' : '') + (v === 0 ? ' is-zero' : '') + many + '" data-act="tasbih-inc">' +
       '<span class="ring"></span>' +
       '<span class="tdots">' + dots + '</span>' +
       (started ? '<span class="counter-val"><b>' + ar(v) + '</b></span>' : '<span class="counter-val is-empty"></span>') +
       '<span class="counter-cap">' + cap + '</span>' +
     '</button>' +
     '<div class="counter-actions">' +
-      '<button class="btn" data-act="tasbih-reset">' + ic('i-minus') + ' تصفير</button>' +
-      '<button class="btn is-done" data-act="tasbih-save">' + ic('i-check') + ' احفظ العد</button>' +
+      '<button class="btn" data-act="tasbih-reset">' + ic('i-minus') + ' ' + t('تصفير') + '</button>' +
+      '<button class="btn is-done" data-act="tasbih-save">' + ic('i-check') + ' ' + t('احفظ العد') + '</button>' +
     '</div>' +
-    '<div class="card is-tight">' + tasbihRing(v, max) + '</div>' +
-    (days.length ? '<div class="card"><div class="h2" style="font-size:1rem">' + ic('i-calendar') + ' آخر الأيام</div>' +
+    (cur.custom ? '<div class="counter-actions">' +
+      '<button class="btn" data-act="tasbih-edit" data-id="' + cur.id + '">' + ic('i-text') + ' ' + t('تعديل') + '</button>' +
+      '<button class="btn" data-act="tasbih-sheet">' + ic('i-grid') + ' ' + t('الورد') + '</button>' +
+    '</div>' : '') +
+    (full ? '<div class="card tz-done">' + ic('i-check') + ' ' + tf('تم بحمد الله · {n} مرة', { n: ar(max) }) +
+      (tasbihWirdNext(cur.id) ? '<button class="btn mt-s" data-act="tasbih-next">' + t('التالي') + '</button>' : '') +
+      '<button class="btn mt-s" data-act="tasbih-reset">' + t('ابدأ من جديد') + '</button></div>' : '') +
+    (wirdAllDone ? '<div class="card tz-done is-all">' + ic('i-star8') + ' ' + t('خلص الورد كله · تم بحمد الله') +
+      '<button class="btn mt-s" data-act="tasbih-wird-reset">' + t('ابدأ الورد من جديد') + '</button></div>' : '') +
+    (cur.custom ? tasbihDividerCard(v, max) : '') +
+    (wirdTotal ? '<div class="card"><div class="h2" style="font-size:1rem">' + ic('i-tasbih') + ' ' + t('وردي') + ' · ' + ar(wirdDone) + '/' + ar(wirdTotal) + '</div>' +
+      list.map(function (it, i) {
+        const done = tasbihItemDone(it), full2 = tasbihItemFull(it);
+        const on = it.id === cur.id;
+        return '<button class="row tz-wrow' + (full2 ? ' is-done' : '') + (on ? ' is-on' : '') + '" data-act="tasbih-preset" data-id="' + it.id + '">' +
+          '<span class="tz-wnum">' + ar(i + 1) + '</span>' +
+          '<span class="tz-wbody"><span class="tz-wtext" dir="auto">' + esc(it.text) + '</span>' +
+          '<span class="tiny">' + ar(done) + ' / ' + ar(tasbihItemCount(it)) + '</span></span>' +
+          '<span class="tz-wend">' + (full2 ? ic('i-check') : (on ? ic('i-tasbih') : '')) + '</span></button>';
+      }).join('') + '</div>' : '') +
+    (days.length ? '<div class="card"><div class="h2" style="font-size:1rem">' + ic('i-calendar') + ' ' + t('آخر الأيام') + '</div>' +
       days.map(k => '<div class="row-split tiny" style="padding:.2rem 0"><span>' + k.split('-').reverse().join('/') + '</span><span>' + ar(log[k]) + '</span></div>').join('') + '</div>' : '') +
-    '<div class="tiny center">العدّ محفوظ لو التطبيق اتقفل.</div>' +
+    '<div class="tiny center">' + t('العدّ محفوظ لو التطبيق اتقفل.') + '</div>' +
   '</div>';
 }
 
@@ -10256,16 +10774,41 @@ ACT['counter-done'] = (el) => {
 };
 ACT['tasbih-inc'] = () => {
   const st = Store.state;
-  const preset = TASBIH_PRESETS.find(p => p.id === st.tasbih.preset) || TASBIH_PRESETS[0];
-  if (preset.count > 0 && st.tasbih.count >= preset.count) { haptic(30); toast(tf('وصلت {n} · صفّر أو اختار عدّ تاني', {n: ar(preset.count)})); return; }
+  const cur = tasbihNow();
+  const max = cur.count;
+  if (max > 0 && st.tasbih.count >= max) { haptic(30); toast(tf('وصلت {n} · صفّر أو اختار عدّ تاني', {n: ar(max)})); return; }
   st.tasbih.count++;
   st.tasbih.total++;
   const k = todayKey();
   st.tasbih.log[k] = (st.tasbih.log[k] || 0) + 1;
+  const div = tasbihDivider(max);
+  const done = max > 0 && st.tasbih.count >= max;
+  if (cur.custom) {
+    cur.item.done = st.tasbih.count;
+    if (done) cur.item.finishedAt = Date.now();
+  }
   Store.save();
-  const beat = preset.count === 99 && st.tasbih.count % 33 === 0 && st.tasbih.count < 99;
-  haptic(beat ? 45 : 10);
+  const atDiv = div > 0 && st.tasbih.count % div === 0 && !done;
+  const beat = cur.custom ? atDiv : (max === 99 && st.tasbih.count % 33 === 0 && st.tasbih.count < 99);
+  haptic(done ? 60 : (beat ? 45 : 10));
+  /* خلص الذكر: ينتقل لوحده للي بعده في الورد */
+  if (done && cur.custom) {
+    const nxt = tasbihWirdNext(cur.id);
+    if (nxt) {
+      st.tasbih.preset = nxt.id;
+      st.tasbih.count = tasbihItemDone(nxt);
+      Store.save();
+      refresh();
+      toast(tf('خلصت {a} · التالي {b}', { a: tasbihShort(cur.text, 16), b: tasbihShort(nxt.text, 16) }));
+      return;
+    }
+    refresh();
+    toast(tf('خلصت {a} · خلص الورد', { a: tasbihShort(cur.text, 16) }));
+    return;
+  }
   refresh();
+  if (done) { toast(tf('خلصت {n} · تم بحمد الله', {n: ar(max)})); return; }
+  if (atDiv) { toast(tf('فاصل {n} ✓', {n: ar(st.tasbih.count)})); return; }
   if (beat) {
     const el = document.querySelector('.counter-big');
     if (el) { el.classList.add('is-beat'); setTimeout(() => el.classList.remove('is-beat'), 700); }
@@ -10278,13 +10821,130 @@ ACT['tasbih-inc'] = () => {
     }
   }
 };
-ACT['tasbih-reset'] = () => { Store.state.tasbih.count = 0; Store.save(); haptic(20); refresh(); };
-ACT['tasbih-save'] = () => { toast(tr('العدّ محفوظ')); haptic(14); };
+ACT['tasbih-reset'] = () => {
+  const st = Store.state;
+  const cur = tasbihNow();
+  st.tasbih.count = 0;
+  if (cur.custom) { cur.item.done = 0; cur.item.finishedAt = null; }
+  Store.save(); haptic(20); refresh();
+};
+ACT['tasbih-save'] = () => {
+  const cur = tasbihNow();
+  if (cur.custom) { cur.item.done = Store.state.tasbih.count; }
+  Store.save();
+  toast(tr('العدّ محفوظ')); haptic(14);
+};
 ACT['tasbih-preset'] = (el) => {
   const st = Store.state;
-  st.tasbih.preset = el.getAttribute('data-id');
+  const id = el.getAttribute('data-id');
+  const from = tasbihWirdItem(st.tasbih.preset);
+  if (from) from.done = st.tasbih.count;
+  const to = tasbihWirdItem(id);
+  st.tasbih.preset = id;
+  st.tasbih.count = to ? tasbihItemDone(to) : 0;
+  Store.save(); haptic(10); refresh();
+};
+/* يروح لأول ذكر لسه ما خلصش في الورد */
+ACT['tasbih-wird'] = () => {
+  const st = Store.state;
+  const l = tasbihWird();
+  if (!l.length) { openSheet(tasbihWirdSheet()); return; }
+  let target = null;
+  for (let i = 0; i < l.length; i++) { if (!tasbihItemFull(l[i])) { target = l[i]; break; } }
+  if (!target) target = l[l.length - 1];
+  st.tasbih.preset = target.id;
+  st.tasbih.count = tasbihItemDone(target);
+  Store.save(); haptic(10); refresh();
+};
+ACT['tasbih-next'] = () => {
+  const st = Store.state;
+  const cur = tasbihNow();
+  const nxt = tasbihWirdNext(cur.id);
+  if (!nxt) { toast(t('خلص الورد كله')); return; }
+  st.tasbih.preset = nxt.id;
+  st.tasbih.count = tasbihItemDone(nxt);
+  Store.save(); haptic(14); refresh();
+};
+ACT['tasbih-add'] = () => { haptic(8); openSheet(tasbihForm(null)); };
+ACT['tasbih-sheet'] = () => { haptic(8); openSheet(tasbihWirdSheet()); };
+ACT['tasbih-edit'] = (el) => {
+  const id = el && el.getAttribute ? el.getAttribute('data-id') : '';
+  const it = id ? tasbihWirdItem(id) : tasbihNow().item;
+  if (!it) return;
+  haptic(8); openSheet(tasbihForm(it));
+};
+ACT['tasbih-quick'] = (el) => {
+  const inp = document.getElementById('tz-count');
+  if (inp) inp.value = el.getAttribute('data-n');
+  haptic(6);
+};
+ACT['tasbih-form-cancel'] = () => { closeSheet(); };
+ACT['tasbih-form-save'] = (el) => {
+  const tx = document.getElementById('tz-text');
+  const cn = document.getElementById('tz-count');
+  const text = (tx && tx.value ? tx.value : '').trim();
+  const raw = (cn && cn.value ? cn.value : '').replace(/[^\d]/g, '');
+  const num = parseInt(raw, 10);
+  if (!text) { toast(t('اكتب الذكر الأول')); if (tx) { try { tx.focus(); } catch (e) {} } return; }
+  if (!isFinite(num) || num < 1 || num > 1000000) { toast(t('العدد لازم رقم صحيح من ١ لـ ١٠٠٠٠٠٠')); if (cn) { try { cn.focus(); } catch (e) {} } return; }
+  const st = Store.state;
+  const list = tasbihWird();
+  const id = el.getAttribute('data-id');
+  const ex = id ? tasbihWirdItem(id) : null;
+  if (ex) {
+    ex.text = text; ex.count = num;
+    if (tasbihItemDone(ex) > num) ex.done = num;
+    ex.finishedAt = tasbihItemFull(ex) ? (ex.finishedAt || Date.now()) : null;
+    st.tasbih.preset = ex.id;
+    st.tasbih.count = tasbihItemDone(ex);
+  } else {
+    const nid = 'w' + Date.now();
+    list.push({ id: nid, text: text, count: num, done: 0, createdAt: Date.now(), finishedAt: null });
+    st.tasbih.preset = nid;
+    st.tasbih.count = 0;
+  }
+  Store.save();
+  haptic(18); toast(t('اتحفظ في الورد'));
+  openSheet(tasbihWirdSheet());
+  refresh();
+};
+ACT['tasbih-del'] = (el) => {
+  const st = Store.state;
+  const id = el && el.getAttribute ? el.getAttribute('data-id') : '';
+  const it = id ? tasbihWirdItem(id) : tasbihNow().item;
+  if (!it) return;
+  if (!window.confirm(t('تمسح الذكر ده من الورد؟'))) return;
+  const list = tasbihWird();
+  const i = list.findIndex(function (x) { return x.id === it.id; });
+  if (i >= 0) list.splice(i, 1);
+  if (st.tasbih.preset === it.id) {
+    const first = list[0];
+    st.tasbih.preset = first ? first.id : TASBIH_PRESETS[0].id;
+    st.tasbih.count = first ? tasbihItemDone(first) : 0;
+  }
+  Store.save(); haptic(20); toast(t('اتمسح من الورد'));
+  if (document.getElementById('sheet').classList.contains('is-on')) openSheet(tasbihWirdSheet());
+  refresh();
+};
+ACT['tasbih-move'] = (el) => {
+  const id = el.getAttribute('data-id');
+  const dir = parseInt(el.getAttribute('data-dir'), 10) || 0;
+  const list = tasbihWird();
+  const i = list.findIndex(function (x) { return x.id === id; });
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  Store.save(); haptic(10); openSheet(tasbihWirdSheet()); refresh();
+};
+ACT['tasbih-wird-reset'] = () => {
+  const st = Store.state;
+  const l = tasbihWird();
+  if (!l.length) return;
+  if (!window.confirm(t('تبدأ الورد كله من الأول؟ العدّ هيترجع صفر لكل ذكر.'))) return;
+  l.forEach(function (it) { it.done = 0; it.finishedAt = null; });
+  st.tasbih.preset = l[0].id;
   st.tasbih.count = 0;
-  Store.save(); refresh();
+  Store.save(); haptic(20); refresh();
 };
 ACT['dhikr-inc'] = (el) => {
   const st = Store.state;
@@ -10576,15 +11236,31 @@ window.__back = function () {
 // تنضيف الحالة المحفوظة: أي عدّ قديم اتشال (٣٤ / ١٠٠) بيرجع لـ٣٣ من غير ما يعلّق على وضع ميت
 function migrateState() {
   const st = Store.state;
+  if (!Array.isArray(st.tasbih.wird)) st.tasbih.wird = [];
+  /* نظّف الورد: نص مش فاضي، وعدد وعدّاد في حدودهم */
+  const clean = [];
+  for (let i = 0; i < st.tasbih.wird.length; i++) {
+    const it = st.tasbih.wird[i];
+    if (!it || !String(it.text || '').trim()) continue;
+    const c = Math.round(Number(it.count) || 0);
+    it.count = c > 0 ? Math.min(1000000, c) : 1;
+    const d = Math.round(Number(it.done) || 0);
+    it.done = Math.max(0, Math.min(it.count, d));
+    if (it.done < it.count) it.finishedAt = null;
+    clean.push(it);
+  }
+  st.tasbih.wird = clean;
+  const inWird = st.tasbih.wird.some(function (x) { return x.id === st.tasbih.preset; });
   const preset = TASBIH_PRESETS.filter(function (p) { return p.id === st.tasbih.preset; })[0];
-  if (!preset) {
-    st.tasbih.preset = TASBIH_PRESETS[0].id;
-    st.tasbih.count = 0;
+  if (!preset && !inWird) {
+    st.tasbih.preset = st.tasbih.wird.length ? st.tasbih.wird[0].id : TASBIH_PRESETS[0].id;
+    st.tasbih.count = st.tasbih.wird.length ? Math.max(0, Math.round(Number(st.tasbih.wird[0].done) || 0)) : 0;
     Store.save();
     return;
   }
+  const cur = tasbihNow();
   const n = Number(st.tasbih.count);
-  const bad = !isFinite(n) || n < 0 || (preset.count > 0 && n > preset.count);
+  const bad = !isFinite(n) || n < 0 || (cur.count > 0 && n > cur.count);
   if (bad) { st.tasbih.count = 0; Store.save(); }
 }
 
@@ -10646,6 +11322,94 @@ try { migrateCity(); } catch (e) {}
 
 Object.assign(DICT.en, { "مدن {c} ({n})": "Cities of {c} ({n})", "البلد": "Country" });
 Object.assign(DICT.fr, { "مدن {c} ({n})": "Villes : {c} ({n})", "البلد": "Pays" });
+
+/* نصوص السبحة المخصصة والورد */
+Object.assign(DICT.en, {
+  "وردي": "My wird",
+  "بالترتيب: تخلص ذكر ينتقل للي بعده لوحده.": "In order: finishing one dhikr moves you to the next automatically.",
+  "لسه مفيش أذكار في الورد. ضيف أول ذكر.": "No dhikr in your wird yet. Add the first one.",
+  "ضيف ذكر": "Add dhikr",
+  "ضيف ذكر للورد": "Add a dhikr to your wird",
+  "قفل": "Close",
+  "ذكر": "Dhikr",
+  "تعديل الذكر": "Edit dhikr",
+  "الذكر": "Dhikr",
+  "العدد": "Count",
+  "مثال: سبحان الله وبحمده": "e.g. Subhan Allah wa bihamdih",
+  "إلغاء": "Cancel",
+  "احفظ": "Save",
+  "العدّ بيتحفظ لوحده، وتقدر تقف وترجع تكمّل من نفس المكان.": "The count saves itself, so you can stop and continue from the same place.",
+  "الذكر {n} من {m}": "Dhikr {n} of {m}",
+  "العدد {n}": "Count {n}",
+  "فاصل كل {n}": "Divider every {n}",
+  "الفاصل {n} من {m}": "Divider {n} of {m}",
+  "خلصت العدد": "Count complete",
+  "خلصت · تم بحمد الله": "Done · praise be to God",
+  "دوس على الدايرة وابدأ": "Tap the circle to start",
+  "عدّ حر · من غير سقف": "Free count · no limit",
+  "تم بحمد الله · {n} مرة": "Praise be to God · {n} times",
+  "التالي": "Next",
+  "ابدأ من جديد": "Start again",
+  "خلص الورد كله · تم بحمد الله": "Wird complete · praise be to God",
+  "ابدأ الورد من جديد": "Restart the wird",
+  "خلص": "Done",
+  "الورد": "Wird",
+  "تعديل": "Edit",
+  "خلصت {n} · تم بحمد الله": "Finished {n} · praise be to God",
+  "فاصل {n} ✓": "Divider {n} ✓",
+  "خلصت {a} · التالي {b}": "Finished {a} · next: {b}",
+  "خلصت {a} · خلص الورد": "Finished {a} · wird complete",
+  "خلص الورد كله": "The whole wird is done",
+  "اتحفظ في الورد": "Saved in your wird",
+  "اتمسح من الورد": "Removed from your wird",
+  "تمسح الذكر ده من الورد؟": "Delete this dhikr from your wird?",
+  "تبدأ الورد كله من الأول؟ العدّ هيترجع صفر لكل ذكر.": "Restart the whole wird? Every count goes back to zero.",
+  "اكتب الذكر الأول": "Write the dhikr first",
+  "العدد لازم رقم صحيح من ١ لـ ١٠٠٠٠٠٠": "The count must be a whole number from 1 to 1,000,000"
+});
+Object.assign(DICT.fr, {
+  "وردي": "Mon wird",
+  "بالترتيب: تخلص ذكر ينتقل للي بعده لوحده.": "Dans l'ordre : quand vous terminez un dhikr, vous passez au suivant automatiquement.",
+  "لسه مفيش أذكار في الورد. ضيف أول ذكر.": "Aucun dhikr dans votre wird. Ajoutez le premier.",
+  "ضيف ذكر": "Ajouter un dhikr",
+  "ضيف ذكر للورد": "Ajouter un dhikr à votre wird",
+  "قفل": "Fermer",
+  "ذكر": "Dhikr",
+  "تعديل الذكر": "Modifier le dhikr",
+  "الذكر": "Dhikr",
+  "العدد": "Nombre",
+  "مثال: سبحان الله وبحمده": "ex. : Soubhan Allah wa bihamdih",
+  "إلغاء": "Annuler",
+  "احفظ": "Enregistrer",
+  "العدّ بيتحفظ لوحده، وتقدر تقف وترجع تكمّل من نفس المكان.": "Le compte est enregistré : vous pouvez arrêter et reprendre au même endroit.",
+  "الذكر {n} من {m}": "Dhikr {n} sur {m}",
+  "العدد {n}": "Nombre {n}",
+  "فاصل كل {n}": "Palier tous les {n}",
+  "الفاصل {n} من {m}": "Palier {n} sur {m}",
+  "خلصت العدد": "Compte terminé",
+  "خلصت · تم بحمد الله": "Terminé · louange à Dieu",
+  "دوس على الدايرة وابدأ": "Touchez le cercle pour commencer",
+  "عدّ حر · من غير سقف": "Comptage libre · sans limite",
+  "تم بحمد الله · {n} مرة": "Louange à Dieu · {n} fois",
+  "التالي": "Suivant",
+  "ابدأ من جديد": "Recommencer",
+  "خلص الورد كله · تم بحمد الله": "Wird terminé · louange à Dieu",
+  "ابدأ الورد من جديد": "Recommencer le wird",
+  "خلص": "Terminé",
+  "الورد": "Wird",
+  "تعديل": "Modifier",
+  "خلصت {n} · تم بحمد الله": "Terminé {n} · louange à Dieu",
+  "فاصل {n} ✓": "Palier {n} ✓",
+  "خلصت {a} · التالي {b}": "Terminé {a} · suivant : {b}",
+  "خلصت {a} · خلص الورد": "Terminé {a} · wird complet",
+  "خلص الورد كله": "Le wird est terminé",
+  "اتحفظ في الورد": "Enregistré dans votre wird",
+  "اتمسح من الورد": "Retiré de votre wird",
+  "تمسح الذكر ده من الورد؟": "Supprimer ce dhikr de votre wird ?",
+  "تبدأ الورد كله من الأول؟ العدّ هيترجع صفر لكل ذكر.": "Recommencer tout le wird ? Chaque compte revient à zéro.",
+  "اكتب الذكر الأول": "Écrivez d'abord le dhikr",
+  "العدد لازم رقم صحيح من ١ لـ ١٠٠٠٠٠٠": "Le nombre doit être entier, de 1 à 1 000 000"
+});
 
 </script>
 <script>
